@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<title>Stream Relay für OBS</title>
+<style>
+html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+</style>
+<body>
+<script>
+// Nur Bild und Ton für die Browserquelle in OBS. Beim Neuverbinden bleibt das letzte Bild stehen.
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const DELAY = 1; // Sekunden Puffer gegen Ruckler
+let shown = null, muted = false, page = null, hide = false;
+const clear = () => { shown?.remove(); shown = null; };
+
+async function watch() {
+  const ac = new AbortController(), video = document.createElement('video');
+  let url, timer, last = 0; // 0 = wartet noch aufs erste Bild
+  try {
+    const r = await fetch('/api/live.mp4?obs=1', { signal: ac.signal });
+    if (!r.ok) return;
+    // Nach einem Update von Stream Relay lädt sich die Quelle in OBS selbst neu
+    if (page && page !== r.headers.get('X-Page')) return location.reload();
+    page = r.headers.get('X-Page');
+    hide = r.headers.has('X-Hide'); // Clips aus: OBS-Szene dahinter zeigen
+    if (hide) clear();
+    const ms = new MediaSource();
+    video.muted = muted; video.style.visibility = 'hidden';
+    video.src = url = URL.createObjectURL(ms); document.body.append(video);
+    await new Promise((ok) => ms.addEventListener('sourceopen', ok, { once: true }));
+    const sb = ms.addSourceBuffer(`video/mp4; codecs="${r.headers.get('X-Codecs')}"`), reader = r.body.getReader();
+    const idle = () => new Promise((ok) => sb.addEventListener('updateend', ok, { once: true }));
+    let started = false;
+    timer = setInterval(() => {
+      if (last && performance.now() - last > 8000) return ac.abort();
+      const b = video.buffered;
+      if (!b.length) return;
+      const start = b.start(b.length - 1), end = b.end(b.length - 1);
+      if (!started && end - start < DELAY) return;
+      if (!started || video.currentTime < start || end - video.currentTime > 4) { video.currentTime = Math.max(start, end - DELAY); started = true; }
+      // OBS erlaubt Ton sofort; ein normaler Browser erst nach einem Klick
+      if (video.paused) video.play().catch((e) => { if (e.name === 'NotAllowedError') video.muted = muted = true; });
+      if (shown !== video && !video.paused && video.readyState > 2) { video.style.visibility = ''; shown?.remove(); shown = video; }
+    }, 200);
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      last = performance.now();
+      const wait = idle(); sb.appendBuffer(value); await wait;
+      if (video.currentTime > 30 && sb.buffered.length && sb.buffered.start(0) < video.currentTime - 20) { const w = idle(); sb.remove(0, video.currentTime - 10); await w; }
+    }
+  } catch { /* getrennt: gleich neu verbinden */ } finally {
+    clearInterval(timer); ac.abort();
+    if (shown !== video) video.remove(); else if (hide) clear(); else video.pause();
+    if (url) URL.revokeObjectURL(url);
+  }
+}
+document.onclick = () => { muted = false; if (shown) shown.muted = false; };
+(async () => { for (;;) { await watch(); await sleep(150); } })();
+</script>

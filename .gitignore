@@ -1,0 +1,6 @@
+bin/
+runtime/
+release/
+tools/
+node_modules/
+*.log

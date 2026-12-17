@@ -1,0 +1,805 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stream Relay</title>
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #15171c; --panel: #1d2027; --raised: #272b34; --line: #343945; --text: #eceae4; --muted: #a3a7b1;
+  --air: #ff5a47; --air-ink: #200502; --phone: #4fc98a; --clips: #f0b13c; --link: #b79bff; --tw: #7c3aed;
+  --mono: "Cascadia Mono", Consolas, ui-monospace, monospace;
+}
+@media (prefers-color-scheme: light) {
+  :root {
+    color-scheme: light;
+    --bg: #eeeff2; --panel: #fff; --raised: #f1f2f5; --line: #d3d6dd; --text: #1b1e25; --muted: #5b616e;
+    --air: #c92a17; --air-ink: #fff; --phone: #14794a; --clips: #8a5a00; --link: #5b2fc7;
+  }
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.5 "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif; }
+main, header { max-width: 1120px; margin: 0 auto; padding: 0 24px; }
+header { display: flex; align-items: center; gap: 12px 28px; padding-block: 16px; flex-wrap: wrap; }
+h1 { font-size: 17px; font-weight: 650; margin: 0; line-height: 1.2; }
+.by { display: block; font-size: 12.5px; font-weight: 400; color: var(--muted); text-decoration: none; } .by:hover { text-decoration: underline; }
+h2 { font-size: 26px; font-weight: 600; margin: 0; letter-spacing: -.01em; }
+h3 { font-size: 16px; font-weight: 600; margin: 0 0 4px; }
+p { margin: 0; }
+.muted { color: var(--muted); }
+.num, code { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.tabs { display: flex; gap: 2px; }
+.tabs a { color: var(--muted); text-decoration: none; padding: 7px 14px; border-radius: 8px; }
+.tabs a:hover { color: var(--text); } .tabs a[aria-current] { color: var(--text); background: var(--raised); font-weight: 600; }
+.account { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.account img { width: 30px; height: 30px; border-radius: 50%; display: block; }
+#headline { font-variant-numeric: tabular-nums; }
+#headline.air { background: var(--air); color: var(--air-ink); font-weight: 600; padding: 3px 12px; border-radius: 20px; }
+footer { max-width: 1120px; margin: 0 auto 28px; padding: 24px 24px 0; display: flex; gap: 12px 24px; align-items: center; justify-content: center; flex-wrap: wrap; font-size: 13.5px; }
+footer a.donate { border: 1px solid var(--line); color: var(--text); border-radius: 20px; padding: 4px 14px; text-decoration: none; white-space: nowrap; }
+footer a.donate:hover { border-color: var(--muted); }
+
+button, input, select { font: inherit; color: inherit; }
+button, .btn { border: 1px solid transparent; background: var(--raised); color: var(--text); border-radius: 8px; padding: 8px 15px; cursor: pointer; white-space: nowrap; text-decoration: none; }
+button:hover:not(:disabled), .btn:hover { border-color: var(--line); }
+button:disabled { opacity: .45; cursor: default; }
+:focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
+button.plain { background: none; color: var(--link); padding-inline: 4px; }
+button.plain:hover { text-decoration: underline; border-color: transparent; }
+button.twitch { background: var(--tw); color: #fff; }
+button.go { padding: 11px 30px; font-size: 16px; font-weight: 600; } #go { background: var(--air); color: var(--air-ink); }
+#go.stop { background: none; color: var(--text); border-color: var(--line); }
+
+/* Das Bild richtet sich nach der Fensterhöhe, damit ohne Scrollen alles zu sehen ist */
+#screenHome { width: 100%; max-width: max(560px, calc((100vh - 352px) * 16 / 9)); margin: 8px auto 0; }
+.screen { position: relative; aspect-ratio: 16/9; background: #08090b; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+.screen.air { box-shadow: 0 0 0 3px var(--air); }
+.screen img, .screen video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+.screen p { position: absolute; inset: 0; display: grid; place-items: center; color: #a3a7b1; }
+.bar { display: flex; gap: 12px 16px; align-items: center; margin: 18px 0 22px; flex-wrap: wrap; }
+.tools { margin-left: auto; }
+.row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+/* Signalweg: der Balken leuchtet bei dem, was gerade zu sehen ist */
+.path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.node { border-top: 3px solid var(--line); padding-top: 12px; --c: var(--line); }
+.node.on { border-color: var(--c); }
+.node strong { font-weight: 600; display: block; }
+.node .state { display: block; color: var(--muted); } .node.on .state { color: var(--text); }
+.node .num { font-size: 13px; color: var(--muted); display: block; white-space: pre-wrap; }
+.node .state.alert, .alert { color: var(--air); overflow-wrap: anywhere; }
+
+.title { display: flex; justify-content: space-between; align-items: center; gap: 12px 24px; flex-wrap: wrap; margin: 20px 0 22px; }
+.panel { background: var(--panel); border-radius: 14px; padding: 22px 24px; min-width: 0; }
+[data-tab=handy], [data-tab=einstellungen] { max-width: 800px; margin: 0 auto; }
+html { scrollbar-gutter: stable; }
+.stack { display: grid; gap: 16px; } .stack + .stack { margin-top: 16px; }
+.two { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; align-items: start; }
+.lead { display: flex; justify-content: space-between; align-items: center; gap: 16px 24px; flex-wrap: wrap; }
+.seg { display: inline-flex; background: var(--raised); border-radius: 8px; padding: 3px; }
+.seg button { border: 0; background: none; padding: 5px 15px; border-radius: 6px; }
+.seg button[aria-pressed=true] { background: var(--panel); box-shadow: 0 0 0 1px var(--line); font-weight: 600; }
+dl { margin: 16px 0; display: grid; gap: 12px; }
+dt { color: var(--muted); font-size: 13px; }
+dd { margin: 0; display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+dd code { overflow-wrap: anywhere; font-size: 14px; }
+.secret { filter: blur(6px); user-select: none; }
+
+.clips { list-style: none; padding: 0; margin: 10px 0 0; }
+.clips li { display: flex; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); }
+.clips div { flex: 1; min-width: 0; }
+.clips b { font-weight: 500; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.clips small { color: var(--muted); }
+.clips .out b { text-decoration: line-through; color: var(--muted); }
+.clips .now b { color: var(--clips); font-weight: 600; }
+
+label { display: grid; gap: 5px; font-size: 14px; align-content: start; }
+form.panel { display: grid; gap: 20px; }
+.fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 14px 0; } .fields.three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.switch { grid-template-columns: 1fr auto; gap: 20px; align-items: center; cursor: pointer; font-size: 15px; font-weight: 600; }
+.switch span { grid-row: 1; } .switch small { display: block; font-size: 14px; font-weight: 400; color: var(--muted); }
+.switch input { grid-column: 2; appearance: none; width: 42px; height: 24px; margin: 0; border-radius: 12px; background: var(--line); position: relative; cursor: pointer; transition: background .15s; }
+.switch input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: left .15s; }
+.switch input:checked { background: var(--phone); } .switch input:checked::after { left: 21px; }
+@media (prefers-reduced-motion: reduce) { .switch input, .switch input::after { transition: none; } }
+#volume { width: 90px; accent-color: var(--link); }
+input:not([type=checkbox], [type=range]), select { width: 100%; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; }
+.log { list-style: none; margin: 14px 0 0; padding: 0; max-height: 340px; overflow: auto; font-size: 13.5px; }
+.log li { display: grid; grid-template-columns: 68px 1fr; gap: 10px; padding: 3px 0; overflow-wrap: anywhere; }
+.log .error span:last-child { color: var(--air); } .log .ok span:last-child { color: var(--phone); } .log .warn span:last-child { color: var(--clips); }
+
+.notice { background: var(--panel); border-radius: 14px; padding: 18px 24px; margin: 8px 0 20px; }
+.notice .code { font: 600 30px var(--mono); letter-spacing: .12em; margin: 6px 0; }
+.notice form { display: grid; gap: 10px; grid-template-columns: 1fr auto; max-width: 560px; margin-top: 12px; }
+a { color: var(--link); }
+#toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 8px; max-width: 90vw; z-index: 5; }
+.wiz { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 32px; margin: 12px 0 48px; align-items: start; }
+.wiz nav ol { list-style: none; counter-reset: s; margin: 0 0 14px; padding: 0; display: grid; gap: 2px; }
+.wiz nav li button { width: 100%; text-align: left; border: 0; background: none; padding: 9px 12px; color: var(--muted); white-space: normal; }
+.wiz nav li button::before { counter-increment: s; content: counter(s); font-family: var(--mono); display: inline-block; width: 24px; }
+.wiz nav li.done button::before { content: "✓"; color: var(--phone); }
+.wiz nav li button[aria-current=step] { background: var(--panel); color: var(--text); font-weight: 600; }
+.wiz nav .plain { padding-left: 12px; }
+.wizBody { background: var(--panel); border-radius: 14px; padding: 28px 32px; min-width: 0; }
+.wizBody h2 { font-size: 24px; margin-bottom: 10px; } .wizBody h3 { font-size: 15px; margin: 22px 0 8px; }
+.wizBody p { max-width: 62ch; } .wizBody [data-step] > button, .wizBody [data-step] > p + p { margin-top: 12px; }
+.wizBody .notice { background: var(--raised); margin: 16px 0 0; }
+.big { font-size: 26px; font-weight: 600; margin: 4px 0 8px; overflow-wrap: anywhere; } .big.num { font-size: 30px; user-select: all; }
+.good { color: var(--phone); font-weight: 600; }
+.split { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 32px; margin: 18px 0; align-items: start; }
+.split dl { margin-bottom: 4px; }
+figure { margin: 0; } figure img { width: 100%; aspect-ratio: 1; display: block; border-radius: 8px; background: #fff; } figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; text-align: center; }
+.steps { padding-left: 22px; margin: 14px 0; display: grid; gap: 12px; max-width: 64ch; }
+#awayHost { flex: 1; min-width: 180px; } #testScreen { max-width: 620px; margin-top: 16px; }
+details:not(.panel) { margin: 12px 0; } summary { cursor: pointer; color: var(--link); }
+.wizFoot { display: flex; justify-content: space-between; margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
+button.next { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; padding-inline: 22px; }
+@media (max-width: 860px) { .wiz, .split { grid-template-columns: minmax(0, 1fr); } .wiz { gap: 14px; } .split figure { max-width: 230px; } .wizBody { padding: 20px 18px; } }
+@media (max-width: 860px) { .two { grid-template-columns: minmax(0, 1fr); gap: 24px; } .two form { order: -1; } main, header { padding-inline: 16px; } }
+@media (max-width: 620px) { .tabs { order: 3; width: 100%; } .tabs a { flex: 1; text-align: center; padding-inline: 6px; } .fields, .fields.three, .path { grid-template-columns: minmax(0, 1fr); } #go, #login { width: 100%; } .tools { margin-left: 0; } #username { display: none; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Stream Relay <a id="byline" class="by" target="_blank" rel="noreferrer" hidden></a></h1>
+  <nav class="tabs" id="tabs" aria-label="Bereiche"><a href="#live">Live</a><a href="#clips">Clips</a><a href="#handy">Handy</a><a href="#einstellungen">Einstellungen</a></nav>
+  <div class="account">
+    <span id="headline" class="muted" role="status"></span>
+    <img id="avatar" alt="" hidden><span id="username"></span>
+    <button id="quit">Beenden</button>
+  </div>
+</header>
+<div class="notice" id="bye" hidden style="max-width:1072px;margin:0 auto"><strong>Stream Relay ist beendet.</strong><p class="muted">Du kannst diesen Tab schließen. Zum Starten „Stream Relay“ im Startmenü oder start.bat öffnen.</p></div>
+<main>
+  <div class="notice" id="offline" hidden><strong>Stream Relay antwortet nicht.</strong><p class="muted">Öffne „Stream Relay“ im Startmenü oder start.bat, um das Programm wieder zu starten.</p></div>
+  <div id="notices">
+  <div class="notice" id="setup" hidden>
+    <strong>Einmalig: Twitch-App hinterlegen</strong>
+    <p class="muted">Lege auf <a href="https://dev.twitch.tv/console/apps/create" target="_blank" rel="noreferrer">dev.twitch.tv</a> eine App an (Client-Typ „Öffentlich“, Weiterleitungs-URL http://localhost) und füge die Client-ID hier ein. Wer das Programm von dir bekommt, braucht diesen Schritt nicht mehr.</p>
+    <form id="clientForm"><input id="clientInput" aria-label="Twitch-Client-ID" placeholder="Client-ID" autocomplete="off" spellcheck="false"><button>Speichern</button></form>
+  </div>
+  <div class="notice" id="device" hidden>
+    <strong>Anmeldung bei Twitch bestätigen</strong>
+    <p class="muted">Öffne die Twitch-Seite und prüfe, ob dort dieser Code steht:</p>
+    <p class="code" id="deviceCode"></p>
+    <div class="row"><a id="deviceLink" target="_blank" rel="noreferrer">Twitch-Seite öffnen</a><button id="deviceCancel" class="plain">Abbrechen</button></div>
+  </div>
+  </div>
+
+  <section id="wizard" class="wiz" hidden aria-label="Einrichtung">
+    <nav><ol id="wizNav"></ol><button id="wizExit" class="plain">Direkt zum Dashboard</button></nav>
+    <div class="panel wizBody">
+      <div data-step="0">
+        <h2>Mit Twitch verbinden</h2>
+        <p>Damit landet dein Stream auf deinem Kanal, und deine Clips werden als Ersatzprogramm geladen.</p>
+        <div id="wizNotices"></div>
+        <p id="wizUser" class="good"></p>
+        <button id="wizLogin" class="twitch">Mit Twitch anmelden</button>
+      </div>
+      <div data-step="1">
+        <h2>App aufs Handy laden</h2>
+        <div class="seg" role="group" aria-label="Handy"><button data-os="ios">iPhone</button><button data-os="android">Android</button></div>
+        <div class="split">
+          <div>
+            <p class="big" id="appName"></p><p id="appText"></p>
+            <p style="margin-top:12px"><a id="appLink" target="_blank" rel="noreferrer"></a></p>
+          </div>
+          <figure><img id="storeQr" alt="QR-Code zum App-Store"><figcaption>Mit der Handy-Kamera scannen</figcaption></figure>
+        </div>
+        <p class="muted">Andere Apps mit SRT oder RTMP gehen auch. Die Werte dafür stehen im Dashboard unter „Handy“.</p>
+      </div>
+      <div data-step="2">
+        <h2>Netzwerk vorbereiten</h2>
+        <h3>Windows-Firewall</h3>
+        <p id="fwState"></p>
+        <div class="row"><button id="fwOpen">In Windows freigeben</button><button id="fwCheck" class="plain">Erneut prüfen</button></div>
+        <h3>Von wo aus streamst du?</h3>
+        <div class="seg" role="group" aria-label="Ort"><button data-place="home">Im selben WLAN</button><button data-place="away">Unterwegs im Mobilfunk</button></div>
+        <div id="placeHome">
+          <p style="margin-top:14px">Diese IP-Adresse kommt gleich in die App:</p>
+          <p class="big num" id="homeIp"></p>
+          <label id="wizIpLabel">Dein PC hat mehrere Netzwerke. Nimm das, in dem auch dein Handy ist.<select id="wizIp"></select></label>
+          <p class="muted">Dein Handy muss im WLAN desselben Routers sein. Der PC darf per Kabel angeschlossen sein.</p>
+        </div>
+        <div id="placeAway">
+          <p id="lineState" style="margin-top:14px"></p>
+          <div id="awayTail">
+            <p>Der einfachste Weg ist <b>Tailscale</b>: eine kostenlose App, die Handy und PC direkt und verschlüsselt verbindet. Im Router musst du nichts einstellen.</p>
+            <ol class="steps">
+              <li>Installiere Tailscale auf <a href="https://tailscale.com/download" target="_blank" rel="noreferrer">diesem PC</a> und melde dich an.</li>
+              <li>Installiere Tailscale auf dem Handy, melde dich mit <b>demselben Konto</b> an und schalte die Verbindung ein.</li>
+              <li id="tailState"></li>
+            </ol>
+          </div>
+          <div id="awayRouter">
+            <ol class="steps">
+              <li>Öffne deinen Router (bei der FRITZ!Box <a href="http://fritz.box" target="_blank" rel="noreferrer">fritz.box</a>, dort Internet → Freigaben) und lege eine Portfreigabe an: Port <b id="awayPort"></b>, Protokoll <b>UDP</b>, Ziel ist dieser PC mit <b class="num" id="awayPc"></b>.</li>
+              <li>Trage unten deine öffentliche Adresse ein. Ein DynDNS- oder MyFRITZ-Name ist besser, weil sich die Nummer oft täglich ändert.</li>
+            </ol>
+          </div>
+          <div class="row" style="margin-top:8px"><input id="awayHost" aria-label="Adresse für unterwegs" placeholder="z. B. name.myfritz.net" autocomplete="off" spellcheck="false"><button id="findIp">Adresse ermitteln</button></div>
+          <button id="awaySwap" class="plain" style="margin-top:10px"></button>
+        </div>
+      </div>
+      <div data-step="3">
+        <h2 id="cfgTitle"></h2>
+        <p id="cfgNoHost" class="alert">Im Schritt „Netzwerk“ fehlt noch die Adresse.</p>
+        <div id="cfgIos" class="split">
+          <ol class="steps">
+            <li>Scanne den Code mit der normalen iPhone-Kamera.</li>
+            <li>Tippe auf „In Moblin öffnen“ und bestätige den Import.</li>
+            <li>Fertig: Adresse, Schlüssel und Bildqualität sind eingetragen.</li>
+          </ol>
+          <figure><img id="moblinQr" alt="QR-Code zum Einrichten von Moblin"><figcaption>Enthält deinen Schlüssel</figcaption></figure>
+        </div>
+        <details id="cfgIosManual"><summary>Lieber von Hand eintragen</summary><p>Lege in den Moblin-Einstellungen einen neuen Stream an und trage diese URL ein:</p><dl id="iosFields"></dl></details>
+        <div id="cfgAndroid" class="split">
+          <div>
+            <ol class="steps">
+              <li>Scanne den Code mit der Kamera oder Google Lens und <b>kopiere den Text</b>. Er beginnt mit larix://.</li>
+              <li>Öffne in IRL Pro die Einstellungen, dann „Import/Export Settings“ und „Import Settings“.</li>
+              <li>Lösche den vorhandenen Text im Feld, füge den kopierten ein und bestätige den Import.</li>
+              <li>Wähle die Verbindung „Stream Relay“ aus. Schalte andere Verbindungen aus.</li>
+            </ol>
+          </div>
+          <figure><img id="irlQr" alt="QR-Code mit allen Einstellungen für IRL Pro"><figcaption>Enthält deinen Schlüssel</figcaption></figure>
+        </div>
+        <details id="cfgAndroidManual"><summary>Code wird nicht erkannt oder lieber von Hand</summary>
+          <p>Schick dir diesen Text selbst aufs Handy und füge ihn beim Import ein:</p><dl id="irlLink"></dl>
+          <p>Oder lege unter „Connections“ eine neue Verbindung mit diesen Werten an:</p><dl id="androidFields"></dl>
+          <p>Stelle das Video auf 1080p, 30 FPS und etwa 5000 kbit/s, den Keyframe-Abstand auf 2 Sekunden. „Adaptive frame rate“ muss aus sein, sonst kann das Bild ruckeln.</p>
+        </details>
+        <p class="muted">Zeig diese Seite nicht im Stream. Wer den Schlüssel kennt, kann auf deinen Server senden.</p>
+      </div>
+      <div data-step="4">
+        <h2 id="testTitle"></h2>
+        <p id="testText"></p>
+        <div id="testScreen"></div>
+        <div id="reach" class="split">
+          <div>
+            <div id="reachIntro">
+            <h3>Nichts passiert? Teste zuerst das Netzwerk</h3>
+            <p>Scanne den Code mit der Handy-Kamera und öffne die Adresse im Browser. Dort erscheint nur eine Fehlerseite, das ist richtig so. Entscheidend ist, was hier steht:</p>
+            <p id="reachState" style="margin-top:12px"></p>
+            </div>
+            <ul id="testHelp" class="steps"></ul>
+          </div>
+          <figure id="reachFig"><img id="reachQr" alt="QR-Code für den Netzwerktest"><figcaption id="reachUrl"></figcaption></figure>
+        </div>
+      </div>
+      <div class="wizFoot"><button id="wizBack">Zurück</button><button id="wizNext" class="next">Weiter</button></div>
+    </div>
+  </section>
+  <div id="dash">
+  <section data-tab="live" aria-label="Live">
+    <div id="screenHome">
+      <div class="screen" id="screen"><img id="preview" alt="Aktuelles Sendebild" hidden><video id="video" muted playsinline aria-label="Live-Vorschau" hidden></video><p id="noPreview">Sendebild wird vorbereitet</p></div>
+      <div class="bar">
+        <button id="go" class="go">Live gehen</button>
+        <button id="login" class="twitch go" hidden>Mit Twitch anmelden</button>
+        <a id="obsSetup" class="btn" href="#einstellungen" hidden>OBS einrichten</a>
+        <p id="goHint" class="muted"></p>
+        <div class="row tools">
+          <input id="volume" type="range" min="0" max="1" step="0.05" aria-label="Lautstärke" hidden>
+          <button id="sound" hidden>Ton einschalten</button>
+          <button id="skip">Nächster Clip</button>
+          <button id="mode"></button>
+        </div>
+      </div>
+      <ol class="path">
+        <li class="node" id="nPhone"><strong>Handy</strong><span class="state"></span><span class="num"></span><a id="phoneSetup" href="#handy" hidden>Handy einrichten</a></li>
+        <li class="node" id="nClips"><strong>Clips</strong><span class="state"></span><span class="num"></span></li>
+        <li class="node" id="nOut"><strong>Ziel</strong><span class="state"></span><span class="num"></span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section data-tab="clips" aria-labelledby="tClips" hidden>
+    <div class="title"><h2 id="tClips">Clips</h2><div class="row"><button id="sync">Neu laden</button><button id="folder">Eigene Videos hinzufügen</button></div></div>
+    <div class="two">
+      <div>
+        <p class="muted" id="clipState"></p>
+        <ul class="clips" id="clipList"></ul>
+      </div>
+      <form class="panel" data-settings>
+        <label class="switch"><input name="clips" type="checkbox"><span>Clips zeigen<small id="clipsHint"></small></span></label>
+        <label class="switch"><input name="clipFrame" type="checkbox"><span>Titel und Clipper einblenden<small>Gilt für Clips von Twitch</small></span></label>
+        <label>Quelle<select name="clipSource"><option value="both">Twitch und eigene Videos</option><option value="twitch">Nur Twitch-Clips</option><option value="own">Nur eigene Videos</option></select></label>
+        <label>Zeitraum<select name="clipDays" data-num><option value="0">Gesamte Zeit</option><option value="365">Letztes Jahr</option><option value="30">Letzte 30 Tage</option><option value="7">Letzte 7 Tage</option></select></label>
+        <label>Anzahl von Twitch<input name="clipCount" type="number" min="1" max="100" data-num></label>
+      </form>
+    </div>
+  </section>
+
+  <section data-tab="handy" aria-labelledby="tPhone" hidden>
+    <div class="title"><h2 id="tPhone">Handy</h2></div>
+    <div class="stack">
+      <div class="panel lead">
+        <div><h3>Handy verbinden</h3><p class="muted">Der Assistent führt dich durch App, Netzwerk und Verbindungstest.</p></div>
+        <button id="wizOpen" class="next">Assistent starten</button>
+      </div>
+      <div class="panel">
+        <label class="switch"><input id="push" type="checkbox"><span>Nachrichten aufs Handy<small>Meldet während des Streams, wenn dein Bild ausfällt oder zurück ist. Läuft über die kostenlose App ntfy.</small></span></label>
+        <div id="pushOn" hidden>
+          <div class="split">
+            <div>
+              <ol class="steps">
+                <li>Installiere <a href="https://ntfy.sh" target="_blank" rel="noreferrer">ntfy</a> auf dem Handy. Ein Konto brauchst du nicht.</li>
+                <li>Android: Scanne den Code. iPhone: Tippe in ntfy auf das Plus und trage das Thema ein.</li>
+              </ol>
+              <dl id="pushTopic"></dl>
+              <p class="muted">Behalte das Thema für dich. Wer es kennt, kann mitlesen.</p>
+              <button id="pushTest" style="margin-top:14px">Testnachricht senden</button>
+            </div>
+            <figure><img id="pushQr" alt="QR-Code zum Abonnieren in ntfy"></figure>
+          </div>
+        </div>
+      </div>
+      <details class="panel">
+        <summary>Zugangsdaten für andere Apps</summary>
+        <div class="seg" role="group" aria-label="Protokoll" style="margin-top:16px"><button data-proto="srt" aria-pressed="true">SRT</button><button data-proto="rtmp" aria-pressed="false">RTMP</button></div>
+        <p class="muted" id="protoHint" style="margin-top:10px"></p>
+        <label id="ipLabel" style="margin-top:14px">Netzwerk<select id="ip"></select></label>
+        <dl id="fields"></dl>
+        <div class="row"><button id="reveal">Schlüssel anzeigen</button><button id="newKey" class="plain">Neuer Schlüssel</button></div>
+      </details>
+    </div>
+  </section>
+
+  <section data-tab="einstellungen" aria-labelledby="tSet" hidden>
+    <div class="title"><h2 id="tSet">Einstellungen</h2><p class="muted">Änderungen werden sofort gespeichert.</p></div>
+    <form class="stack" data-settings>
+      <div class="panel">
+        <h3>Wohin soll gesendet werden?</h3>
+        <div class="fields">
+          <label>Ziel<select name="target"><option value="twitch">Twitch</option><option value="obs">OBS (Browserquelle)</option><option value="custom">Andere Adresse</option></select></label>
+          <label id="customLabel">Adresse mit Schlüssel<input name="customUrl" type="password" placeholder="rtmp://..." autocomplete="off"></label>
+        </div>
+        <label id="testLabel" class="switch"><input name="testMode" type="checkbox"><span>Testmodus<small>Sendet an Twitch, ohne öffentlich live zu sein. Ergebnis auf inspector.twitch.tv.</small></span></label>
+        <div id="obsHelp" hidden>
+          <dl id="obsUrl"></dl>
+          <ol class="steps">
+            <li>Füge in OBS unter „Quellen“ eine <b>Browserquelle</b> hinzu und trage die Adresse ein.</li>
+            <li id="obsSize"></li>
+            <li>Setze den Haken bei „Audio über OBS steuern“. Live gehst du dann wie gewohnt in OBS.</li>
+          </ol>
+          <p class="muted">OBS muss auf diesem PC laufen. Nur kurz vom PC weg? Schalte die Clips aus und lege die Quelle in OBS ganz nach oben. Dein Handybild liegt dann über deiner Szene, solange das Handy sendet.</p>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Bildqualität</h3>
+        <div class="fields three">
+          <label>Auflösung<select name="height" data-num><option value="1080">1080p</option><option value="720">720p</option></select></label>
+          <label>Bilder pro Sekunde<select name="fps" data-num><option>30</option><option>60</option></select></label>
+          <label>Bitrate in kbit/s<input name="bitrate" type="number" min="1000" max="8000" step="100" data-num></label>
+        </div>
+        <p class="muted">Nach einer Änderung werden deine Clips neu vorbereitet. <span id="encoder"></span></p>
+      </div>
+      <div class="panel">
+        <h3>Wenn das Handy ausfällt</h3>
+        <div class="fields three">
+          <label>Umschalten nach<select name="fallbackSeconds" data-num><option value="1">1 Sekunde</option><option value="2">2 Sekunden</option><option value="3">3 Sekunden</option><option value="5">5 Sekunden</option><option value="10">10 Sekunden</option><option value="20">20 Sekunden</option><option value="30">30 Sekunden</option></select></label>
+          <label>Signal zu schwach unter<select name="minPhoneKbps" data-num><option value="0">Nie umschalten</option><option value="300">0,3 Mbit/s</option><option value="500">0,5 Mbit/s</option><option value="800">0,8 Mbit/s</option><option value="1000">1 Mbit/s</option><option value="1500">1,5 Mbit/s</option></select></label>
+          <label data-out>Stream beenden nach<select name="autoStopMinutes" data-num><option value="0">Nie</option><option value="5">5 Minuten</option><option value="10">10 Minuten</option><option value="15">15 Minuten</option><option value="30">30 Minuten</option><option value="60">1 Stunde</option></select></label>
+        </div>
+        <label data-out class="switch"><input name="autoStart" type="checkbox"><span>Automatisch live gehen<small>Startet den Stream, sobald das Handy sendet.</small></span></label>
+      </div>
+    </form>
+    <div class="stack">
+      <div class="panel lead">
+        <div><h3>Twitch-Konto</h3><p class="muted" id="account"></p></div>
+        <div class="row"><button id="login2" class="twitch" hidden>Mit Twitch anmelden</button><button id="editClient" class="plain" hidden>Client-ID ändern</button><button id="logout" hidden>Abmelden</button></div>
+      </div>
+      <details class="panel"><summary>Protokoll</summary><ul class="log" id="log"></ul></details>
+    </div>
+  </section>
+  </div>
+</main>
+<footer id="about" hidden>
+  <p class="muted">Stream Relay ist ein kostenloses Projekt von <a id="authorLink" target="_blank" rel="noreferrer"></a>. Schau gern auf Twitch vorbei.</p>
+  <a id="donate" class="donate" target="_blank" rel="noreferrer" hidden>Projekt unterstützen</a>
+</footer>
+<div id="toast" role="alert" hidden></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
+let S = null, proto = localStorage.proto || 'srt', revealed = false, confirmStop = 0, editClient = false, confirmQuit = 0, ended = false, shotUrl = null;
+const seen = {};
+const changed = (k, v) => { const j = JSON.stringify(v); if (seen[k] === j) return false; seen[k] = j; return true; };
+
+let toastTimer;
+function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 6000); }
+async function act(name, data = {}) {
+  try {
+    const r = await fetch('/api/' + name, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.error);
+    render(j); return true;
+  } catch (e) { toast(e instanceof TypeError ? 'Stream Relay antwortet nicht.' : e.message); return false; }
+}
+const span = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)), p = (n) => String(n).padStart(2, '0'); return `${Math.floor(s / 3600)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`; };
+const mbit = (k) => `${(k / 1000).toFixed(1).replace('.', ',')} Mbit/s`;
+
+function node(id, { on, color, title, state, nums, alert }) {
+  const n = $(id);
+  n.classList.toggle('on', on);
+  n.style.setProperty('--c', color);
+  if (title) n.querySelector('strong').textContent = title;
+  const s = n.querySelector('.state'); s.textContent = state; s.classList.toggle('alert', !!alert);
+  n.querySelector('.num').textContent = nums || '';
+}
+
+function render(s) {
+  if (ended) return;
+  const first = !S;
+  S = s; $('offline').hidden = true;
+  if (first && !s.settings.setupDone && s.output.state === 'off') return openWizard(0);
+  $('quit').textContent = confirmQuit < Date.now() ? 'Beenden' : s.output.state !== 'off' ? 'Stream läuft! Wirklich beenden?' : 'Wirklich beenden?';
+  const { output: o, source: src, phone: p, twitch: t, clips: c, settings: cfg } = s;
+  const live = o.state === 'live', running = o.state !== 'off', cam = src.active === 'live';
+  const test = cfg.target === 'twitch' && cfg.testMode;
+
+  $('headline').textContent = live ? `${test ? 'Testübertragung' : 'Auf Sendung'} seit ${span(s.now - o.connectedAt)}` : running ? 'Verbindung wird aufgebaut' : 'Nicht auf Sendung';
+  $('headline').className = live ? 'air' : 'muted';
+  document.title = live ? '● Stream Relay' : 'Stream Relay';
+
+  $('username').textContent = t.user?.name || '';
+  $('avatar').hidden = !t.user?.avatar; if (t.user?.avatar && $('avatar').src !== t.user.avatar) $('avatar').src = t.user.avatar;
+  $('login2').hidden = !!t.user || !t.configured || !!t.pending; $('logout').hidden = !t.user;
+  $('account').textContent = t.user ? `Angemeldet als ${t.user.name}` : t.error || 'Nicht angemeldet';
+  $('setup').hidden = t.configured && !editClient; $('editClient').hidden = !!t.user || !t.configured || !!t.pending;
+  $('device').hidden = !t.pending;
+  if (t.pending) { $('deviceCode').textContent = t.pending.code; $('deviceLink').href = t.pending.uri; }
+
+  $('screen').classList.toggle('air', live);
+  $('skip').disabled = cam || !cfg.clips || c.list.filter((x) => x.ready && !x.excluded).length < 2;
+  $('skip').hidden = cam; $('mode').hidden = !p.connected && src.mode !== 'clips';
+  $('mode').textContent = src.mode === 'clips' ? 'Handy wieder zulassen' : 'Kamera ausblenden';
+
+  $('phoneSetup').hidden = p.connected;
+  node('nPhone', {
+    on: p.connected, color: p.connected ? 'var(--phone)' : 'var(--line)', alert: !p.connected && (p.serverError || p.rejected),
+    state: p.serverError && !p.connected ? p.serverError : !p.connected ? (p.rejected ? `Abgewiesen: ${p.rejected.text}` : 'Wartet auf Signal') : src.mode === 'clips' ? 'Verbunden, aber ausgeblendet' : cam ? 'Ist im Bild' : p.weak ? 'Signal zu schwach' : p.healthy ? 'Verbunden, wird gleich eingeblendet' : 'Verbunden, aber ohne Bild',
+    nums: p.connected ? [p.protocol, mbit(p.kbps), p.rtt != null && `${p.rtt} ms`, p.loss != null && `${String(p.loss).replace('.', ',')} % Verlust`].filter(Boolean).join('  ') : '',
+  });
+  const ready = c.list.filter((x) => x.ready && !x.excluded).length;
+  node('nClips', {
+    on: !cam, color: 'var(--clips)',
+    state: !cfg.clips ? (cfg.target === 'obs' ? 'Aus, OBS zeigt deine Szene' : cam ? 'Aus, sonst erscheint das Pausenbild' : 'Aus, Pausenbild ist im Bild') : cam ? 'Springen ein, wenn das Handy ausfällt' : ready ? 'Sind im Bild' : 'Pausenbild ist im Bild',
+    nums: cam || !cfg.clips ? '' : src.item && !src.item.standby && src.item.id !== 'standby' ? src.item.title : c.busy,
+  });
+  const toObs = cfg.target === 'obs';
+  if (toObs) node('nOut', { on: s.obs.viewers > 0, color: s.obs.viewers ? 'var(--air)' : 'var(--line)', title: 'OBS', alert: false, state: s.obs.viewers ? 'OBS zeigt das Bild' : 'Wartet auf die Browserquelle', nums: '' });
+  else node('nOut', {
+    on: live, color: live ? 'var(--air)' : 'var(--line)', title: cfg.target === 'twitch' ? 'Twitch' : 'Eigenes Ziel', alert: !!o.error,
+    state: o.error || (live ? (test ? 'Test läuft, nicht öffentlich' : 'Stream läuft') : running ? 'Verbindet' : 'Aus'),
+    nums: live ? [mbit(o.kbps), t.live && cfg.target === 'twitch' && `${t.live.viewers} Zuschauer`, o.backlog > 1 && `${o.backlog} s Rückstau`, o.reconnects && `${o.reconnects}× neu verbunden`].filter(Boolean).join('  ') : '',
+  });
+
+  $('obsHelp').hidden = !toObs; $('obsSetup').hidden = !toObs || s.obs.viewers > 0; $('testLabel').hidden = cfg.target !== 'twitch';
+  for (const e of document.querySelectorAll('[data-out]')) e.hidden = toObs;
+  if (toObs && changed('obs', [s.obs.url, cfg.height, cfg.fps])) {
+    fill('obsUrl', [['Adresse für OBS', s.obs.url]]);
+    $('obsSize').textContent = `Breite ${cfg.height === 1080 ? 1920 : 1280}, Höhe ${cfg.height}. Setze bei „Benutzerdefinierte Bildrate“ ${cfg.fps} ein.`;
+  }
+  const go = $('go'), blocked = !running && cfg.target === 'twitch' && !t.user;
+  if (!running) confirmStop = 0;
+  go.textContent = running ? (confirmStop > Date.now() ? 'Wirklich beenden?' : 'Stream beenden') : test ? 'Test starten' : 'Live gehen';
+  go.classList.toggle('stop', running); go.disabled = blocked;
+  $('login').hidden = !blocked || !t.configured || !!t.pending; go.hidden = toObs || blocked;
+  $('goHint').textContent = toObs ? (s.obs.viewers ? 'Live gehst du in OBS.' : '') : blocked ? t.error || '' : test && !running ? 'Testmodus ist an, niemand sieht den Stream.' : '';
+
+  const a = s.about;
+  $('about').hidden = $('byline').hidden = !a.author || !a.url;
+  if (changed('about', a) && a.author && a.url) {
+    $('byline').textContent = `von ${a.author}`; $('authorLink').textContent = a.author;
+    $('byline').href = $('authorLink').href = a.url;
+    $('donate').hidden = !a.donate; if (a.donate) $('donate').href = a.donate;
+  }
+  renderConnect(s.connect);
+  renderWizard(s);
+  $('clipsHint').textContent = cfg.clips ? 'Laufen, solange das Handy nicht sendet' : toObs ? 'Aus: Die Quelle in OBS ist dann durchsichtig' : 'Aus: Stattdessen erscheint das Pausenbild';
+  $('clipState').textContent = c.busy || c.error || (c.list.length ? `${c.list.length} in der Rotation, zufällige Reihenfolge` : 'Noch keine Videos. Melde dich bei Twitch an oder lege eigene Videos ab und klicke auf „Neu laden“.');
+  if (changed('clips', [c.list, src.item?.id])) {
+    $('clipList').replaceChildren(...c.list.map((x) => {
+      const li = el('li', null, x.excluded ? 'out' : src.item?.id === x.id ? 'now' : ''), d = el('div');
+      d.append(el('b', x.title), el('small', x.error || (!x.ready ? 'Wird vorbereitet' : x.kind === 'own' ? 'Eigenes Video' : `${Math.round(x.duration)} s, ${x.views.toLocaleString('de-DE')} Aufrufe`)));
+      const b = el('button', x.excluded ? 'Wieder zeigen' : 'Nicht zeigen', 'plain');
+      b.onclick = () => act('clips/exclude', { id: x.id, excluded: !x.excluded });
+      li.append(d, b); return li;
+    }));
+  }
+  for (const f of FIELDS) if (f !== document.activeElement) show(f);
+  $('customLabel').hidden = cfg.target !== 'custom';
+  $('push').checked = cfg.push; $('pushOn').hidden = !cfg.push;
+  if (cfg.push && changed('push', cfg.pushTopic)) { $('pushQr').src = '/api/qr.svg?kind=push'; fill('pushTopic', [['Thema', cfg.pushTopic]]); }
+  $('encoder').textContent = `Umgewandelt wird mit ${s.encoder}.`;
+  if (changed('log', s.log[0]?.id)) $('log').replaceChildren(...s.log.map((l) => { const li = el('li', null, l.level); li.append(el('span', new Date(l.time).toLocaleTimeString('de-DE'), 'num muted'), el('span', l.msg)); return li; }));
+}
+
+function renderConnect(c) {
+  const away = localStorage.awayHost, list = [...c.addresses, ...(validHost(away || '') ? [{ name: 'Unterwegs', ip: away }] : [])];
+  if (changed('ips', list)) {
+    const old = $('ip').value;
+    $('ip').replaceChildren(...list.map((a) => { const o = el('option', `${a.name} (${a.ip})`); o.value = a.ip; return o; }));
+    if (list.some((a) => a.ip === old)) $('ip').value = old;
+    $('ipLabel').hidden = list.length < 2;
+  }
+  const ip = $('ip').value || 'IP-DEINES-PCS';
+  if (!changed('connect', [c, proto, revealed, ip])) return;
+  for (const b of document.querySelectorAll('[data-proto]')) b.setAttribute('aria-pressed', String(b.dataset.proto === proto));
+  $('protoHint').textContent = proto === 'srt' ? 'Empfohlen für unterwegs: SRT gleicht Aussetzer im Mobilfunk aus.' : 'Von fast jeder Streaming-App unterstützt, aber anfälliger bei schlechtem Netz.';
+  fill('fields', proto === 'srt'
+    ? [['Server-Adresse', `srt://${ip}:${c.srt}`], ['Stream-ID', `publish:${c.path}`, true], ['Oder alles in einer Zeile', `srt://${ip}:${c.srt}?streamid=publish:${c.path}`, true]]
+    : [['Server-Adresse', `rtmp://${ip}:${c.rtmp}/live`], ['Stream-Schlüssel', c.key, true]]);
+  $('reveal').textContent = revealed ? 'Schlüssel verbergen' : 'Schlüssel anzeigen';
+}
+function fill(id, rows) {
+  $(id).replaceChildren(...rows.map(([name, value, secret]) => {
+    const w = el('div'), dd = el('dd'), b = el('button', 'Kopieren', 'plain');
+    b.onclick = () => navigator.clipboard.writeText(value).then(() => { b.textContent = 'Kopiert'; setTimeout(() => { b.textContent = 'Kopieren'; }, 1500); });
+    dd.append(el('code', value, secret && !revealed ? 'secret' : ''), b); w.append(el('dt', name), dd); return w;
+  }));
+}
+
+// --- Einrichtung ---------------------------------------------------------
+const STEPS = ['Twitch', 'App', 'Netzwerk', 'App einstellen', 'Verbindung testen'];
+const APPS = {
+  ios: { name: 'Moblin', link: 'https://apps.apple.com/app/moblin/id6466745933', shop: 'Im App Store ansehen', text: 'Kostenlos und für Streams von unterwegs gemacht. Lässt sich mit einem einzigen QR-Code einrichten. Braucht iOS 16.4 oder neuer.' },
+  android: { name: 'IRL Pro', link: 'https://play.google.com/store/apps/details?id=app.irlpro.android', shop: 'Bei Google Play ansehen', text: 'Kostenlos und für Streams von unterwegs gemacht. Zwei Werte eintragen, fertig.' },
+};
+let wiz = null, os = localStorage.os || 'ios', place = localStorage.place || 'home', via = localStorage.via || '', lineAsked = false;
+const isTail = (h) => /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+$/.test(h);
+$('awayHost').value = localStorage.awayHost || '';
+const phoneHost = () => (place === 'away' ? $('awayHost').value.trim() : $('wizIp').value || S.connect.addresses[0]?.ip || '');
+const validHost = (h) => /^[a-z0-9.-]{1,253}$/i.test(h);
+
+function openWizard(step) {
+  wiz = step; $('wizard').hidden = false; $('dash').hidden = $('tabs').hidden = true;
+  $('wizNotices').append($('notices'));
+  if (step >= 2 && !S.setup.firewall) act('firewall/check');
+  if (step >= 2 && !lineAsked) { lineAsked = true; act('line/check'); }
+  render(S); $('wizard').scrollIntoView?.({ block: 'nearest' });
+}
+function closeWizard() {
+  wiz = null; $('wizard').hidden = true; $('dash').hidden = $('tabs').hidden = false;
+  $('dash').before($('notices')); $('screenHome').prepend($('screen'));
+  if (!S.settings.setupDone) act('settings', { setupDone: true });
+  render(S);
+}
+function renderWizard(s) {
+  if (wiz === null) return;
+  const c = s.connect, fw = s.setup.firewall, app = APPS[os], host = phoneHost(), ok = validHost(host), linked = s.phone.connected;
+  for (const d of document.querySelectorAll('[data-step]')) d.hidden = Number(d.dataset.step) !== wiz;
+  const done = [!!s.twitch.user, wiz > 1, !!fw?.ok && ok, linked, linked];
+  if (changed('wizNav', [wiz, done])) $('wizNav').replaceChildren(...STEPS.map((t, i) => {
+    const li = el('li', null, done[i] && i !== wiz ? 'done' : ''), b = el('button', t);
+    if (i === wiz) b.setAttribute('aria-current', 'step');
+    b.onclick = () => openWizard(i); li.append(b); return li;
+  }));
+  $('wizBack').style.visibility = wiz ? '' : 'hidden';
+  $('wizNext').textContent = wiz === 4 ? 'Zum Dashboard' : wiz === 0 && !s.twitch.user ? 'Später anmelden' : 'Weiter';
+
+  $('wizUser').textContent = s.twitch.user ? `Angemeldet als ${s.twitch.user.name}` : '';
+  $('wizLogin').hidden = !!s.twitch.user || !s.twitch.configured || !!s.twitch.pending;
+
+  for (const b of document.querySelectorAll('[data-os]')) b.setAttribute('aria-pressed', String(b.dataset.os === os));
+  for (const b of document.querySelectorAll('[data-place]')) b.setAttribute('aria-pressed', String(b.dataset.place === place));
+  $('appName').textContent = app.name; $('appText').textContent = app.text; $('appLink').textContent = app.shop; $('appLink').href = app.link;
+
+  const fwText = s.setup.firewallError || (!fw ? 'Wird geprüft ...' : fw.off ? 'Die Windows-Firewall ist ausgeschaltet, eine Freigabe ist nicht nötig.'
+    : fw.ok ? 'Freigegeben. Dein Handy kommt durch.' : `Noch gesperrt. Ein Klick öffnet die Ports ${c.srt} (UDP) und ${c.rtmp} (TCP), nur für dieses Programm. Windows fragt dabei nach Administratorrechten.`);
+  $('fwState').textContent = fwText; $('fwState').className = s.setup.firewallError ? 'alert' : fw?.ok ? 'good' : '';
+  $('fwOpen').hidden = !fw || fw.ok;
+
+  if (changed('wizIps', c.addresses)) {
+    const old = $('wizIp').value;
+    $('wizIp').replaceChildren(...c.addresses.map((a) => { const o = el('option', `${a.name} (${a.ip})`); o.value = a.ip; return o; }));
+    if (c.addresses.some((a) => a.ip === old)) $('wizIp').value = old;
+  }
+  $('wizIpLabel').hidden = c.addresses.length < 2;
+  $('placeHome').hidden = place !== 'home'; $('placeAway').hidden = place !== 'away';
+  $('homeIp').textContent = $('wizIp').value || 'Kein Netzwerk gefunden';
+  // Tailscale ist für Windows ein eigenes Netzwerk, dafür gilt die Freigabe eventuell noch nicht
+  if (changed('tailFw', c.tailscale) && c.tailscale) setTimeout(() => act('firewall/check'));
+  // Ohne eigene IPv4 kann eine Portfreigabe nie klappen, dann bleibt nur Tailscale
+  const line = s.setup.line, shared = line === 'shared', tail = shared || (via || (c.tailscale ? 'tail' : 'router')) === 'tail';
+  $('lineState').textContent = !line ? 'Dein Internetanschluss wird geprüft ...' : shared ? 'Dein Anschluss hat keine eigene IPv4-Adresse (DS-Lite oder CGNAT). Eine Portfreigabe im Router funktioniert hier nicht.'
+    : line === 'ok' ? 'Dein Anschluss hat eine eigene IPv4-Adresse, eine Portfreigabe ist möglich.' : 'Dein Router verrät nicht, ob eine Portfreigabe möglich ist. Klappt sie nicht, nimm Tailscale.';
+  $('lineState').className = shared ? 'alert' : line === 'ok' ? 'good' : 'muted';
+  $('awayTail').hidden = !tail; $('awayRouter').hidden = $('findIp').hidden = tail;
+  $('awaySwap').hidden = shared; $('awaySwap').textContent = tail ? 'Lieber eine Portfreigabe im Router' : 'Lieber Tailscale, ohne Router-Einstellungen';
+  $('awayHost').placeholder = tail ? 'Tailscale-Adresse des PCs, 100.x.x.x' : 'z. B. name.myfritz.net';
+  if (tail && c.tailscale && $('awayHost').value !== c.tailscale) { $('awayHost').value = localStorage.awayHost = c.tailscale; return renderWizard(s); }
+  if (shared && !c.tailscale && $('awayHost').value && !isTail($('awayHost').value.trim())) { $('awayHost').value = localStorage.awayHost = ''; return renderWizard(s); }
+  $('tailState').textContent = c.tailscale ? `Fertig: Die Adresse ${c.tailscale} ist unten eingetragen.` : 'Sobald Tailscale auf diesem PC läuft, trägt sich die Adresse unten von selbst ein.';
+  $('tailState').className = c.tailscale ? 'good' : '';
+  $('awayPort').textContent = c.srt; $('awayPc').textContent = $('wizIp').value;
+
+  $('cfgTitle').textContent = `${app.name} einstellen`;
+  $('cfgNoHost').hidden = ok;
+  $('cfgIos').hidden = $('cfgIosManual').hidden = os !== 'ios' || !ok; $('cfgAndroid').hidden = $('cfgAndroidManual').hidden = os !== 'android' || !ok;
+  if (changed('wizQr', [os, host, c.key, wiz])) {
+    const q = (kind) => `/api/qr.svg?kind=${kind}&host=${encodeURIComponent(host)}&t=${Date.now()}`;
+    if (wiz === 1) $('storeQr').src = q(os);
+    if (wiz === 3 && ok) {
+      if (os === 'ios') $('moblinQr').src = q('moblin'); else {
+        $('irlQr').src = q('irlpro'); $('irlLink').replaceChildren();
+        fetch(q('irlpro').replace('qr.svg', 'link')).then((r) => r.ok && r.text()).then((t) => t && fill('irlLink', [['Import-Text', t]]));
+      }
+      fill('iosFields', [['URL', `srt://${host}:${c.srt}?streamid=publish:${c.path}`]]);
+      fill('androidFields', [['Name', 'Stream Relay'], ['URL', `srt://${host}:${c.srt}`], ['streamid', `publish:${c.path}`]]);
+    }
+  }
+
+  if (wiz === 4) {
+    if ($('screen').parentNode !== $('testScreen')) $('testScreen').append($('screen'));
+    const no = !linked && s.phone.rejected;
+    $('testTitle').textContent = linked ? 'Handy ist verbunden' : no ? 'Handy erreicht den PC, wird aber abgewiesen' : 'Warte auf dein Handy';
+    $('testText').textContent = linked ? `Das Signal kommt über ${s.phone.protocol} mit ${mbit(s.phone.kbps)} an. ${s.source.active === 'live' ? 'Das Bild unten ist deine Kamera.' : 'Gleich erscheint dein Kamerabild.'}`
+      : no ? no.text : `Starte jetzt in ${app.name} den Stream. Du gehst dabei noch nicht live, das Bild landet nur hier.`;
+    $('testText').classList.toggle('alert', !!no);
+    $('testScreen').hidden = !linked; $('reach').hidden = linked || !!no;
+    // Der Test nutzt den RTMP-Port. Im Router ist meist nur SRT freigegeben, dort wäre er irreführend.
+    const testable = place === 'home' || isTail(host);
+    $('reachIntro').hidden = $('reachFig').hidden = !testable;
+    const got = s.phone.reached, url = `http://${host}:${c.rtmp}`;
+    if (ok && changed('reach', url)) { $('reachQr').src = `/api/qr.svg?kind=reach&host=${encodeURIComponent(host)}`; $('reachUrl').textContent = url; }
+    $('reachState').textContent = got ? `Das Netzwerk funktioniert: ${got} erreicht diesen PC. Der Fehler liegt in den Einstellungen von ${app.name}.` : 'Noch kein Gerät hat diesen PC erreicht.';
+    $('reachState').className = got ? 'good' : 'muted';
+    const help = [s.phone.serverError && `Der Empfang läuft nicht: ${s.phone.serverError}`, fw && !fw.ok && 'Die Windows-Firewall sperrt noch. Gib sie im Schritt „Netzwerk“ frei.',
+      place === 'home' ? `Ist das Handy im selben WLAN? Gast-WLANs trennen Geräte voneinander.` : isTail(host) ? 'Ist Tailscale auf Handy und PC eingeschaltet und mit demselben Konto angemeldet?' : 'Schalte das WLAN am Handy aus. Viele Router lassen die öffentliche Adresse von innen nicht zu.',
+      place === 'away' && s.setup.line === 'shared' && !isTail(host) && 'Dein Anschluss ist von außen nicht erreichbar. Richte im Schritt „Netzwerk“ Tailscale ein.',
+      os === 'ios' && place === 'home' && 'Hat Moblin Zugriff auf das lokale Netzwerk? Prüfe es am iPhone unter Einstellungen → Datenschutz & Sicherheit → Lokales Netzwerk.',
+      `Steht in der App genau ${ok ? host : 'deine Adresse'} mit Port ${c.srt}?`, !isTail(host) && 'Ist am Handy ein VPN oder Werbeblocker aktiv? Schalte ihn zum Testen aus.', 'Beginnt die URL mit srt:// und nicht mit srtla://?', os === 'android' && 'Ist in IRL Pro „Connection Bonding“ ausgeschaltet?'].filter(Boolean);
+    if (changed('help', help)) $('testHelp').replaceChildren(...help.map((t) => el('li', t)));
+  }
+}
+$('wizOpen').onclick = () => openWizard(0);
+$('wizExit').onclick = closeWizard;
+$('wizBack').onclick = () => openWizard(wiz - 1);
+$('wizNext').onclick = () => (wiz === 4 ? closeWizard() : openWizard(wiz + 1));
+$('wizLogin').onclick = () => act('twitch/login');
+for (const b of document.querySelectorAll('[data-os]')) b.onclick = () => { os = localStorage.os = b.dataset.os; render(S); };
+for (const b of document.querySelectorAll('[data-place]')) b.onclick = () => { place = localStorage.place = b.dataset.place; render(S); };
+$('wizIp').onchange = () => render(S);
+$('awayHost').oninput = () => { localStorage.awayHost = $('awayHost').value.trim(); render(S); };
+$('findIp').onclick = async () => { if (await act('publicip')) { $('awayHost').value = localStorage.awayHost = S.setup.publicIp; render(S); } };
+$('awaySwap').onclick = () => { via = localStorage.via = $('awayTail').hidden ? 'tail' : 'router'; render(S); };
+$('fwCheck').onclick = () => act('firewall/check');
+$('fwOpen').onclick = async () => {
+  $('fwOpen').disabled = true; $('fwOpen').textContent = 'Bestätige die Windows-Abfrage ...';
+  await act('firewall/open');
+  $('fwOpen').disabled = false; $('fwOpen').textContent = 'In Windows freigeben';
+};
+
+$('login').onclick = $('login2').onclick = () => act('twitch/login');
+$('quit').onclick = async () => {
+  if (confirmQuit < Date.now()) { confirmQuit = Date.now() + 4000; if (S) render(S); return; }
+  if (!await act('quit')) return;
+  ended = true; abortLive?.abort();
+  document.title = 'Stream Relay'; $('headline').textContent = ''; $('headline').className = 'muted'; $('tabs').hidden = true;
+  document.querySelector('main').hidden = true; document.querySelector('.account').hidden = true; $('bye').hidden = false;
+};
+$('logout').onclick = () => act('twitch/logout');
+$('deviceCancel').onclick = () => act('twitch/cancel');
+$('clientForm').onsubmit = (e) => { e.preventDefault(); act('twitch/client', { id: $('clientInput').value }).then((ok) => { if (ok) { editClient = false; render(S); } }); };
+$('editClient').onclick = () => { editClient = !editClient; render(S); };
+$('skip').onclick = () => act('skip');
+$('mode').onclick = () => act('mode', { mode: S.source.mode === 'clips' ? 'auto' : 'clips' });
+$('go').onclick = () => {
+  if (S.output.state === 'off') return act('stream/start');
+  if (confirmStop > Date.now()) { confirmStop = 0; return act('stream/stop'); }
+  confirmStop = Date.now() + 4000; render(S);
+};
+$('sync').onclick = () => act('clips/sync');
+$('folder').onclick = () => act('clips/folder');
+$('reveal').onclick = () => { revealed = !revealed; render(S); };
+$('newKey').onclick = () => act('key/new');
+$('ip').onchange = () => render(S);
+for (const b of document.querySelectorAll('[data-proto]')) b.onclick = () => { proto = localStorage.proto = b.dataset.proto; if (S) render(S); };
+$('push').onchange = () => act('settings', { push: $('push').checked });
+$('pushTest').onclick = async () => { if (await act('push/test')) toast('Testnachricht gesendet.'); };
+
+// --- Bereiche und Einstellungen ---------------------------------------------
+function showTab() {
+  const tabs = [...document.querySelectorAll('[data-tab]')], name = tabs.some((t) => `#${t.dataset.tab}` === location.hash) ? location.hash.slice(1) : 'live';
+  for (const t of tabs) t.hidden = t.dataset.tab !== name;
+  for (const a of $('tabs').children) if (a.hash === `#${name}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  scrollTo(0, 0);
+}
+addEventListener('hashchange', showTab);
+const FIELDS = [...document.querySelectorAll('[data-settings] [name]')];
+function show(f) {
+  const v = S.settings[f.name];
+  if (f.type === 'checkbox') { f.checked = v; return; }
+  // Früher frei eingetippte Werte, die nicht in der Liste stehen, bleiben wählbar
+  if (f.tagName === 'SELECT' && ![...f.options].some((o) => o.value === String(v))) { const o = el('option', String(v)); o.value = v; f.append(o); }
+  f.value = v;
+}
+for (const f of FIELDS) f.onchange = async () => {
+  if (!f.checkValidity()) { f.reportValidity(); return show(f); }
+  if (await act('settings', { [f.name]: f.type === 'checkbox' ? f.checked : 'num' in f.dataset ? Number(f.value) : f.value })) toast('Gespeichert.');
+  show(f);
+};
+for (const f of document.querySelectorAll('[data-settings]')) f.onsubmit = (e) => { e.preventDefault(); document.activeElement.blur(); };
+showTab();
+
+async function poll() {
+  if (ended) return;
+  try { render(await (await fetch('/api/status')).json()); } catch { $('offline').hidden = false; }
+  setTimeout(poll, 1000);
+}
+async function shoot() {
+  if (ended) return;
+  if (!document.hidden && !playing) try {
+    const r = await fetch('/api/preview.jpg');
+    if (r.ok) {
+      const u = URL.createObjectURL(await r.blob());
+      $('preview').src = u; $('preview').hidden = false; $('noPreview').hidden = true;
+      if (shotUrl) URL.revokeObjectURL(shotUrl); shotUrl = u;
+    }
+  } catch { /* Server weg, poll() zeigt es an */ }
+  setTimeout(shoot, 2000);
+}
+
+// Live-Bild: fragmentiertes MP4 per Media Source Extensions, dadurch nur etwa 1-2 s Verzögerung
+const video = $('video');
+let playing = false, abortLive = null;
+video.volume = Number(localStorage.volume ?? 0.7); $('volume').value = video.volume;
+function showLive(on) {
+  playing = on; video.hidden = !on; $('sound').hidden = !on; $('volume').hidden = !on || video.muted;
+  if (on) $('noPreview').hidden = true;
+}
+async function watchLive() {
+  const ac = abortLive = new AbortController();
+  let url, timer;
+  try {
+    const r = await fetch('/api/live.mp4', { signal: ac.signal });
+    const mime = `video/mp4; codecs="${r.headers.get('X-Codecs')}"`;
+    if (!r.ok || !window.MediaSource?.isTypeSupported(mime)) { ac.abort(); return; }
+    const ms = new MediaSource();
+    video.src = url = URL.createObjectURL(ms);
+    await new Promise((ok) => ms.addEventListener('sourceopen', ok, { once: true }));
+    const sb = ms.addSourceBuffer(mime), reader = r.body.getReader();
+    const idle = () => new Promise((ok) => sb.addEventListener('updateend', ok, { once: true }));
+    timer = setInterval(() => {
+      const b = video.buffered;
+      if (!b.length) return;
+      const start = b.start(b.length - 1), end = b.end(b.length - 1);
+      // Über Lücken springen und nicht hinter das Live-Bild zurückfallen
+      if (video.currentTime < start || end - video.currentTime > 3) video.currentTime = Math.max(start, end - 0.8);
+      if (video.paused) video.play().catch(() => {});
+      if (!playing && video.readyState > 2) showLive(true);
+    }, 300);
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const wait = idle(); sb.appendBuffer(value); await wait;
+      if (video.currentTime > 30 && sb.buffered.length && sb.buffered.start(0) < video.currentTime - 20) { const w = idle(); sb.remove(0, video.currentTime - 10); await w; }
+    }
+  } catch { /* getrennt: unten wird neu verbunden */ } finally {
+    clearInterval(timer); ac.abort(); showLive(false);
+    if (url) URL.revokeObjectURL(url);
+    if (abortLive === ac) abortLive = null;
+  }
+}
+async function keepLive() {
+  if (ended) return;
+  // Im Hintergrund nur weiterlaufen, wenn man zuhört
+  if (!document.hidden) await watchLive();
+  setTimeout(keepLive, 1000);
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden && video.muted) abortLive?.abort(); });
+$('sound').onclick = () => {
+  video.muted = !video.muted;
+  $('sound').textContent = video.muted ? 'Ton einschalten' : 'Ton aus'; $('volume').hidden = video.muted;
+};
+$('volume').oninput = () => { video.volume = localStorage.volume = $('volume').value; };
+poll(); shoot(); keepLive();
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+# Stream Relay
+
+Ein kostenloses Projekt von [SteelXplorer](https://www.twitch.tv/steelxplorer).
+
+Empfängt das Bild deines Handys per SRT oder RTMP und sendet es an Twitch. Fällt das Handy aus, laufen automatisch deine Twitch-Clips oder eigene Videos. Die Verbindung zu Twitch bleibt dabei bestehen, der Stream reißt also nicht ab.
+
+## Herunterladen und starten
+
+Den Installer `StreamRelay-Setup.exe` gibt es unter [Releases](../../releases/latest), für Windows 10 und 11. Er ist nicht signiert. Windows warnt deshalb beim ersten Start vor einer unbekannten App.
+
+**Mit Installer:** `StreamRelay-Setup.exe` starten, danach „Stream Relay“ im Startmenü öffnen. **Ohne Installer:** ZIP entpacken und `start.bat` doppelklicken. Beim ersten Mal werden FFmpeg und MediaMTX von GitHub geladen (ca. 230 MB). Danach öffnet sich das Dashboard unter <http://localhost:8787>. Das Programm läuft danach unsichtbar im Hintergrund, auch wenn du den Browser schließt. Ein erneuter Start öffnet das Dashboard wieder.
+
+Zum Beenden oben rechts im Dashboard auf „Beenden“ klicken. Ein laufender Stream wird dabei sauber abgeschlossen. Meldungen stehen in `C:\Users\<Name>\.stream-relay\stream-relay.log`.
+
+Fragt die Windows-Firewall nach **mediamtx**, erlaube den Zugriff für private Netzwerke. Sonst kommt das Handy nicht durch.
+
+## Einmalig: Twitch-App anlegen
+
+Das macht nur die Person, die das Programm verteilt.
+
+1. Auf <https://dev.twitch.tv/console/apps/create> eine App anlegen (dafür verlangt Twitch Zwei-Faktor-Anmeldung).
+2. Weiterleitungs-URL: `http://localhost`, Client-Typ: **Öffentlich**.
+3. Die Client-ID im Dashboard eintragen. Sie landet in `app-config.json` und ist nicht geheim.
+
+Danach klickt jeder nur noch auf „Mit Twitch anmelden“ und bestätigt den Code. Das Programm bekommt zwei Rechte: Stream-Schlüssel lesen und Clips verwalten. Das zweite verlangt Twitch für den Clip-Download; verändert oder gelöscht wird nichts.
+
+## Handy einrichten
+
+Beim ersten Start führt dich ein Assistent durch Twitch-Anmeldung, App, Netzwerk und Verbindungstest. Später öffnest du ihn im Dashboard unter „Handy“ mit „Assistent starten“. Er zeigt die richtige IP-Adresse an und kann die Windows-Firewall freigeben (Windows fragt dabei nach Administratorrechten).
+
+Empfohlene Apps, beide kostenlos: **Moblin** (iPhone, Einrichtung per QR-Code) und **IRL Pro** (Android, Import-Text per QR-Code). Jede andere App mit eigener SRT- oder RTMP-Adresse geht auch; die Werte stehen im Dashboard unter „Handy“ bei „Zugangsdaten für andere Apps“.
+
+**Im selben WLAN** funktioniert das sofort.
+
+**Unterwegs im Mobilfunk** gibt es zwei Wege. Der Assistent prüft deinen Anschluss und schlägt den passenden vor:
+
+- **Tailscale** (einfach, klappt immer): auf PC und Handy installieren, mit demselben Konto anmelden, fertig. Nötig bei Anschlüssen ohne eigene IPv4-Adresse (DS-Lite, oft bei Kabel und Glasfaser).
+- **Portfreigabe im Router:** **8890 UDP** für SRT auf den PC weiterleiten und in der App die öffentliche Adresse oder einen DynDNS-Namen eintragen. Geht nur mit eigener IPv4-Adresse.
+
+**Keine Verbindung?** Der Schritt „Verbindung testen“ im Assistenten zeigt, ob das Handy den PC überhaupt erreicht und warum es abgewiesen wird.
+
+## Gut zu wissen
+
+- **Erst testen:** Mit dem „Testmodus“ in den Einstellungen sendest du an Twitch, ohne öffentlich live zu sein. Das Ergebnis zeigt <https://inspector.twitch.tv>.
+- **Live-Vorschau:** Das Dashboard zeigt genau das Bild, das an Twitch geht, mit 1 bis 2 Sekunden Verzögerung. Der Ton ist anfangs aus. Steht das Handy neben dem PC, gibt der Ton eine Rückkopplung: Kopfhörer benutzen.
+- **Kamera ausblenden** schaltet sofort auf Clips, auch wenn das Handy weiter sendet.
+- **Bitrate:** Der Upload deines Internetanschlusses sollte mindestens das 1,5-Fache schaffen.
+- **Musik in Clips** kann bei Twitch Urheberrechtsansprüche auslösen. Solche Clips mit „Nicht zeigen“ aussortieren.
+- **Über OBS streamen:** Wähle in den Einstellungen als Ziel „OBS (Browserquelle)“ und füge in OBS die Adresse `http://localhost:8787/obs` als Browserquelle ein, mit „Audio über OBS steuern“. OBS muss auf demselben PC laufen. Schaltest du unter „Clips“ den Schalter „Clips zeigen“ aus, ist die Quelle durchsichtig, solange das Handy nicht sendet: Lege sie über deine Szene, und dein Handybild erscheint nur bei Bedarf.
+- **Schwaches Signal:** Kommt vom Handy 5 Sekunden lang im Schnitt weniger als 500 kbit/s, laufen Clips, bis das Signal wieder stabil ist. Die Grenze änderst du in den Einstellungen. Ein dunkles oder ganz ruhiges Bild braucht ebenfalls wenig Daten und kann den Wechsel auslösen.
+- **Push-Nachrichten:** Über die kostenlose App [ntfy](https://ntfy.sh) meldet Stream Relay Ausfälle aufs Handy. Standardmäßig aus, einschaltbar unter „Handy“. An ntfy.sh geht nur der Text der Meldung.
+- **Clip-Rahmen:** Twitch-Clips laufen mit Titel, Name des Clippers und Datum. Abschaltbar unter „Clips“. Eigene Videos füllen immer das ganze Bild.
+- Ohne Clips läuft ein Pausenbild.
+
+## Weitergeben
+
+```powershell
+npm run release
+```
+
+Das erstellt `release\StreamRelay-Setup.exe` (Installer) und `release\StreamRelay.zip` (zum Entpacken). In beiden steckt alles Nötige samt Node.js. Für den Installer muss [Inno Setup](https://jrsoftware.org/isinfo.php) unter `tools\InnoSetup` liegen. Erhöhe vor einer neuen Fassung `version` in `package.json`; der Installer aktualisiert vorhandene Installationen und behält Anmeldung und Einstellungen. Name, Kanal und Spenden-Link im Dashboard stehen in `app-config.json` (`author`, `authorUrl`, `donateUrl`). Deine Anmeldung ist nicht enthalten: Persönliche Daten (Twitch-Anmeldung, Einstellungen, Clips) liegen getrennt unter `C:\Users\<Name>\.stream-relay`. Diesen Ordner nie weitergeben. Die Twitch-Anmeldung liegt dort unverschlüsselt, geschützt nur durch dein Windows-Konto.
+
+## Für Entwickler
+
+`npm test` prüft Empfang, Umschalten und Wiederverbinden mit echten Streams, nur lokal. Es werden keine npm-Pakete verwendet.
+
+| Datei | Aufgabe |
+|---|---|
+| `src/ingest.mjs` | MediaMTX und Umwandlung des Handy-Signals |
+| `src/mixer.mjs` | Umschalten auf Keyframes mit fortlaufenden Zeitstempeln |
+| `src/output.mjs` | Dauerverbindung zum Ziel, Neuverbinden |
+| `src/clips.mjs` | Clips laden und vorbereiten |
+| `src/twitch.mjs` | Anmeldung und Twitch-API |
+| `src/server.mjs`, `public/` | Dashboard (nur vom eigenen PC erreichbar) |
+
+FFmpeg (GPL) und MediaMTX (MIT) werden bei jedem Nutzer direkt von den Herstellern geladen und liegen dem Paket nicht bei.
+
+## Lizenz
+
+Stream Relay steht unter der [MIT-Lizenz](LICENSE). Im Installer und im ZIP steckt außerdem Node.js, dessen Lizenz liegt unter [licenses/nodejs.txt](licenses/nodejs.txt).
