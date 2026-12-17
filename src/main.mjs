@@ -18,6 +18,7 @@ import { qrSvg } from './qr.mjs';
 import { irlProLink, moblinLink } from './links.mjs';
 import { notify, sendPush, StateNotifier } from './push.mjs';
 import { checkLine } from './router.mjs';
+import { checkUpdate, installUpdate, updateStatus, VERSION, watchUpdates } from './update.mjs';
 import dgram from 'node:dgram';
 
 const DASHBOARD = `http://localhost:${PORTS.dashboard}`;
@@ -148,7 +149,7 @@ const status = () => ({
   phone: { ...ingest.info, healthy: mixer.liveHealthy, serverError: ingest.serverError, rejected: ingest.rejected && Date.now() - ingest.rejected.time < 120e3 ? ingest.rejected : null, reached: ingest.reached && Date.now() - ingest.reached.time < 600e3 ? ingest.reached.ip : null },
   connect: { addresses: addresses(), tailscale: tailscaleIp(), rtmp: PORTS.rtmp, srt: PORTS.srt, key: settings.ingestKey, path: ingest.path },
   twitch: twitch.status,
-  setup, about: about(),
+  setup, about: about(), version: VERSION, update: updateStatus(),
   clips: { list: library.list, busy: library.busy, error: library.error, syncedAt: library.syncedAt, folder: OWN },
   settings: { ...settings, ingestKey: undefined }, encoder: encoderName(), log: recent(),
 });
@@ -163,6 +164,8 @@ const actions = {
     if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) throw new Error('Die öffentliche Adresse ließ sich nicht ermitteln.');
     setup.publicIp = ip;
   },
+  'update/check': () => checkUpdate(),
+  'update/install': () => installUpdate(() => (output.running ? 'Beende zuerst den Stream.' : settings.target === 'obs' && obs.viewers ? 'OBS zeigt gerade dein Bild. Schließe zuerst OBS.' : '')),
   quit: () => { log('info', 'Stream Relay wird beendet'); setTimeout(shutdown, 300); }, // erst antworten, dann beenden
   'stream/start': () => { armed = false; startStream(); },
   'stream/stop': async () => { armed = false; await stopStream(); },
@@ -203,7 +206,8 @@ server.on('error', (e) => {
 });
 server.listen(PORTS.dashboard, '127.0.0.1', async () => {
   log('info', `Dashboard: ${DASHBOARD}`);
-  openInShell(DASHBOARD);
+  if (!process.env.STREAM_RELAY_NO_BROWSER) openInShell(DASHBOARD);
+  watchUpdates(() => settings.updateCheck);
   await detectEncoder();
   await library.prepareStandby().catch((e) => log('error', `Pausenbild: ${e.message}`));
   mixer.start();

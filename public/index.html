@@ -153,6 +153,7 @@ button.next { background: var(--text); color: var(--bg); border-color: var(--tex
 </header>
 <div class="notice" id="bye" hidden style="max-width:1072px;margin:0 auto"><strong>Stream Relay ist beendet.</strong><p class="muted">Du kannst diesen Tab schließen. Zum Starten „Stream Relay“ im Startmenü oder start.bat öffnen.</p></div>
 <main>
+  <div class="notice" id="updating" hidden><strong>Update wird installiert.</strong><p class="muted">Das dauert meist unter einer Minute. Diese Seite lädt sich danach von selbst neu.</p></div>
   <div class="notice" id="offline" hidden><strong>Stream Relay antwortet nicht.</strong><p class="muted">Öffne „Stream Relay“ im Startmenü oder start.bat, um das Programm wieder zu starten.</p></div>
   <div id="notices">
   <div class="notice" id="setup" hidden>
@@ -273,6 +274,10 @@ button.next { background: var(--text); color: var(--bg); border-color: var(--tex
       <div class="wizFoot"><button id="wizBack">Zurück</button><button id="wizNext" class="next">Weiter</button></div>
     </div>
   </section>
+  <div class="notice lead" id="update" hidden>
+    <div><strong id="updTitle"></strong><p class="muted" id="updText"></p></div>
+    <div class="row"><button id="updGo" class="next">Jetzt aktualisieren</button><a class="btn updPage" target="_blank" rel="noreferrer">Was ist neu?</a><button id="updLater" class="plain">Später</button></div>
+  </div>
   <div id="dash">
   <section data-tab="live" aria-label="Live">
     <div id="screenHome">
@@ -393,6 +398,13 @@ button.next { background: var(--text); color: var(--bg); border-color: var(--tex
         <div><h3>Twitch-Konto</h3><p class="muted" id="account"></p></div>
         <div class="row"><button id="login2" class="twitch" hidden>Mit Twitch anmelden</button><button id="editClient" class="plain" hidden>Client-ID ändern</button><button id="logout" hidden>Abmelden</button></div>
       </div>
+      <div class="panel">
+        <div class="lead">
+          <div><h3>Version <span id="verNow"></span></h3><p class="muted" id="verState"></p></div>
+          <div class="row"><button id="updCheck">Nach Updates suchen</button><button id="updGo2" class="next">Jetzt aktualisieren</button></div>
+        </div>
+        <label class="switch" style="margin-top:18px"><input id="updAuto" type="checkbox"><span>Automatisch nach Updates suchen<small>Fragt zweimal am Tag bei GitHub nach. Installiert wird erst, wenn du zustimmst.</small></span></label>
+      </div>
       <details class="panel"><summary>Protokoll</summary><ul class="log" id="log"></ul></details>
     </div>
   </section>
@@ -436,7 +448,8 @@ function node(id, { on, color, title, state, nums, alert }) {
 function render(s) {
   if (ended) return;
   const first = !S;
-  S = s; $('offline').hidden = true;
+  if (!first && S.version !== s.version) return location.reload();
+  S = s; $('offline').hidden = true; renderUpdate(s);
   if (first && !s.settings.setupDone && s.output.state === 'off') return openWizard(0);
   $('quit').textContent = confirmQuit < Date.now() ? 'Beenden' : s.output.state !== 'off' ? 'Stream läuft! Wirklich beenden?' : 'Wirklich beenden?';
   const { output: o, source: src, phone: p, twitch: t, clips: c, settings: cfg } = s;
@@ -519,6 +532,23 @@ function render(s) {
   if (cfg.push && changed('push', cfg.pushTopic)) { $('pushQr').src = '/api/qr.svg?kind=push'; fill('pushTopic', [['Thema', cfg.pushTopic]]); }
   $('encoder').textContent = `Umgewandelt wird mit ${s.encoder}.`;
   if (changed('log', s.log[0]?.id)) $('log').replaceChildren(...s.log.map((l) => { const li = el('li', null, l.level); li.append(el('span', new Date(l.time).toLocaleTimeString('de-DE'), 'num muted'), el('span', l.msg)); return li; }));
+}
+
+let updatingSince = 0;
+function renderUpdate(s) {
+  const u = s.update, off = s.output.state === 'off', busy = u.state === 'loading' || u.state === 'installing';
+  if (u.state === 'installing') updatingSince ||= Date.now(); else updatingSince = 0;
+  $('updating').hidden = u.state !== 'installing';
+  // Während des Streams stört kein Hinweis. „Später“ gilt, bis die nächste Version erscheint
+  $('update').hidden = !u.version || !off || wiz !== null || u.state === 'installing' || (!busy && !u.error && localStorage.updateLater === u.version);
+  $('updTitle').textContent = u.state === 'loading' ? `Version ${u.version} wird geladen: ${u.percent} %` : `Version ${u.version} ist da`;
+  $('updText').textContent = u.error || (u.state === 'loading' ? 'Danach startet Stream Relay von selbst neu.' : u.auto ? 'Einstellungen und Anmeldung bleiben erhalten.' : 'Lade sie von der Download-Seite. Einstellungen und Anmeldung bleiben erhalten.');
+  $('updText').className = u.error ? 'alert' : 'muted';
+  $('updGo').hidden = !u.auto || busy; $('updLater').hidden = busy; $('updGo2').hidden = !u.version || !u.auto || busy || !off;
+  for (const a of document.querySelectorAll('.updPage')) { a.hidden = !u.page; if (u.page) a.href = u.page; a.textContent = u.auto ? 'Was ist neu?' : 'Zur Download-Seite'; }
+  $('verNow').textContent = s.version; $('updCheck').hidden = busy || !!u.version || !u.page; $('updCheck').disabled = u.state === 'checking';
+  $('verState').textContent = u.state === 'loading' ? `Version ${u.version} wird geladen: ${u.percent} %` : u.version ? `Version ${u.version} ist da.${off ? '' : ' Aktualisieren geht, sobald der Stream beendet ist.'}` : u.state === 'checking' ? 'Wird geprüft' : u.error || (u.checkedAt ? 'Du hast die neueste Version.' : '');
+  if ($('updAuto') !== document.activeElement) $('updAuto').checked = s.settings.updateCheck;
 }
 
 function renderConnect(c) {
@@ -702,6 +732,10 @@ $('reveal').onclick = () => { revealed = !revealed; render(S); };
 $('newKey').onclick = () => act('key/new');
 $('ip').onchange = () => render(S);
 for (const b of document.querySelectorAll('[data-proto]')) b.onclick = () => { proto = localStorage.proto = b.dataset.proto; if (S) render(S); };
+$('updGo').onclick = $('updGo2').onclick = () => act('update/install');
+$('updLater').onclick = () => { localStorage.updateLater = S.update.version; render(S); };
+$('updCheck').onclick = () => act('update/check');
+$('updAuto').onchange = () => act('settings', { updateCheck: $('updAuto').checked });
 $('push').onchange = () => act('settings', { push: $('push').checked });
 $('pushTest').onclick = async () => { if (await act('push/test')) toast('Testnachricht gesendet.'); };
 
@@ -731,7 +765,7 @@ showTab();
 
 async function poll() {
   if (ended) return;
-  try { render(await (await fetch('/api/status')).json()); } catch { $('offline').hidden = false; }
+  try { render(await (await fetch('/api/status')).json()); } catch { const up = updatingSince && Date.now() - updatingSince < 180e3; $('updating').hidden = !up; $('offline').hidden = !!up; }
   setTimeout(poll, 1000);
 }
 async function shoot() {

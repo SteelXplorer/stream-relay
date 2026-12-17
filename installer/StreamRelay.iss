@@ -42,6 +42,8 @@ Name: "{autodesktop}\Stream Relay"; Filename: "{app}\start.bat"; WorkingDir: "{a
 
 [Run]
 Filename: "{app}\start.bat"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,Stream Relay}"; Flags: postinstall shellexec nowait skipifsilent
+; Update aus dem Programm heraus: unsichtbar wieder starten
+Filename: "{app}\runtime\node.exe"; Parameters: "scripts\launch.mjs --ohne-browser"; WorkingDir: "{app}"; Flags: runhidden nowait; Check: HasParam('/UPDATE')
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\bin"
@@ -147,6 +149,7 @@ begin
   if Dir = '' then Dir := GetEnv('USERPROFILE') + '\.stream-relay';
   DelTree(Dir + '\clips', True, True, True);
   DelTree(Dir + '\cache', True, True, True);
+  DelTree(Dir + '\update', True, True, True);
   DeleteFile(Dir + '\twitch.json');
   DeleteFile(Dir + '\settings.json');
   DeleteFile(Dir + '\clips.json');

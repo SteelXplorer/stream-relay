@@ -119,3 +119,15 @@ test('Firewall-Regeln werden richtig bewertet', () => {
   assert.equal(evaluate({ profile: 2, enabled: false, rules: [] }).ok, true);
   assert.match(ruleScript(), /-Protocol UDP -LocalPort 8890/);
 });
+
+test('Updates: nur neuere Versionen aus dem eigenen Projekt mit Prüfsumme', async () => {
+  const { newer, readRelease } = await import('../src/update.mjs');
+  assert.ok(newer('v1.10.0', '1.9.9')); assert.ok(newer('2.0.0', '1.99.99'));
+  for (const v of ['1.4.0', 'v1.3.9', 'v1.5', 'v1.5.0-beta', 'quatsch', undefined]) assert.equal(newer(v, '1.4.0'), false, String(v));
+  const base = 'https://github.com/a/b/releases/download/', sha = 'ab'.repeat(32);
+  const rel = (asset = {}, more = {}) => ({ tag_name: 'v1.5.0', assets: [{ name: 'StreamRelay-Setup.exe', size: 1000, digest: `sha256:${sha}`, browser_download_url: `${base}v1.5.0/StreamRelay-Setup.exe`, ...asset }], ...more });
+  assert.deepEqual(readRelease(rel(), '1.4.0', base), { version: '1.5.0', file: { url: `${base}v1.5.0/StreamRelay-Setup.exe`, sha, size: 1000 } });
+  for (const bad of [{ digest: null }, { digest: 'sha256:kurz' }, { size: 1e12 }, { name: 'Anderes.exe' }, { browser_download_url: 'https://example.com/StreamRelay-Setup.exe' }]) assert.equal(readRelease(rel(bad), '1.4.0', base).file, null);
+  assert.equal(readRelease(rel({}, { prerelease: true }), '1.4.0', base), null);
+  assert.equal(readRelease(rel(), '1.5.0', base), null);
+});

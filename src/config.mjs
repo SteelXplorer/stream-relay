@@ -35,6 +35,7 @@ const SCHEMA = {
   clipFrame: [true, bool],
   clips: [true, bool], // aus: Pausenbild, in OBS durchsichtig
   setupDone: [false, bool],
+  updateCheck: [true, bool],
   autoStart: [false, bool],
   autoStopMinutes: [0, int(0, 720)],
   testMode: [false, bool],
@@ -74,6 +75,8 @@ export function about() {
   const c = readJson(APP_FILE, {}), link = (u) => (typeof u === 'string' && /^https:\/\/[^\s"<>]+$/.test(u) ? u : '');
   return { author: typeof c.author === 'string' ? c.author : '', url: link(c.authorUrl), donate: link(c.donateUrl) };
 }
+/** GitHub-Projekt, aus dem Updates kommen. Leer: keine Update-Suche. */
+export function repo() { const r = readJson(APP_FILE, {}).repo; return typeof r === 'string' && /^[\w-]{1,39}\/[\w-]{1,100}$/.test(r) ? r : ''; }
 export function setClientId(v) {
   if (typeof v !== 'string' || !/^[a-z0-9]{20,40}$/.test(v)) throw new Error('Das sieht nicht nach einer Twitch-Client-ID aus.');
   writeJson(APP_FILE, { ...readJson(APP_FILE, {}), twitchClientId: v });

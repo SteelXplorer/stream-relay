@@ -44,6 +44,7 @@ Empfohlene Apps, beide kostenlos: **Moblin** (iPhone, Einrichtung per QR-Code) u
 - **Schwaches Signal:** Kommt vom Handy 5 Sekunden lang im Schnitt weniger als 500 kbit/s, laufen Clips, bis das Signal wieder stabil ist. Die Grenze änderst du in den Einstellungen. Ein dunkles oder ganz ruhiges Bild braucht ebenfalls wenig Daten und kann den Wechsel auslösen.
 - **Push-Nachrichten:** Über die kostenlose App [ntfy](https://ntfy.sh) meldet Stream Relay Ausfälle aufs Handy. Standardmäßig aus, einschaltbar unter „Handy“. An ntfy.sh geht nur der Text der Meldung.
 - **Clip-Rahmen:** Twitch-Clips laufen mit Titel, Name des Clippers und Datum. Abschaltbar unter „Clips“. Eigene Videos füllen immer das ganze Bild.
+- **Updates:** Das Dashboard meldet neue Versionen. Auf Knopfdruck wird der Installer von GitHub geladen, geprüft und gestartet, nie während eines Streams. Wer das ZIP benutzt, bekommt den Link zur Download-Seite.
 - Ohne Clips läuft ein Pausenbild.
 
 ## Datenschutz
@@ -57,7 +58,7 @@ Verbindungen ins Internet gibt es nur zu diesen Diensten:
 | Dienst | Wofür |
 |---|---|
 | Twitch | Anmeldung, Clips und dein Stream |
-| GitHub | FFmpeg und MediaMTX beim Einrichten laden |
+| GitHub | FFmpeg und MediaMTX beim Einrichten laden, nach neuen Versionen suchen (abschaltbar) |
 | ntfy.sh | Push-Nachrichten, nur wenn du sie einschaltest |
 | ipify.org | deine öffentliche IP-Adresse, nur wenn du auf „Adresse ermitteln“ klickst |
 | Eigene Adresse | dein Stream, nur wenn du sie als Ziel einträgst |

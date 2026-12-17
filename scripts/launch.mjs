@@ -5,6 +5,8 @@ import { spawn } from 'node:child_process';
 import { DATA, ROOT } from '../src/paths.mjs';
 import { PORTS } from '../src/config.mjs';
 
+// Nach einem Update ist das Dashboard schon offen und lädt sich selbst neu
+if (process.argv.includes('--ohne-browser')) process.env.STREAM_RELAY_NO_BROWSER = '1';
 const url = `http://localhost:${PORTS.dashboard}`;
 const running = () => fetch(`${url}/api/status`, { signal: AbortSignal.timeout(1000) }).then((r) => r.ok, () => false);
 
