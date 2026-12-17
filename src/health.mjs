@@ -111,7 +111,10 @@ export class ObsWatch {
   state = 'off'; error = ''; version = ''; stats = null; lost = false;
   #ws = null; #retryAt = 0; #tries = 0; #pending = new Map(); #id = 0; #hist = []; #polling = false;
   constructor({ socket = (url) => new WebSocket(url) } = {}) { this.socket = socket; }
-  get status() { return { state: this.state, error: this.error, version: this.version }; }
+  get status() {
+    const x = this.stats;
+    return { state: this.state, error: this.error, version: this.version, stream: x && { on: x.streaming, reconnecting: x.reconnecting, duration: x.duration, kbps: x.kbps } };
+  }
 
   /** Alle 2 s aufrufen: verbindet, fragt ab, trennt je nach Einstellung. */
   check(now = Date.now()) {
@@ -185,7 +188,7 @@ export class ObsWatch {
       h.push(x); while (h.length > 2 && now - h[1].now >= OBS_WINDOW) h.shift();
       const a = h[0], d = (k) => x[k] - a[k], sec = (now - a.now) / 1000;
       this.stats = {
-        streaming: !!ss.outputActive, fps: Math.round(st.activeFps ?? 0), cpu: Math.round(st.cpuUsage ?? 0), congestion: ss.outputCongestion ?? null,
+        streaming: !!ss.outputActive, reconnecting: !!ss.outputReconnecting, duration: ss.outputActive ? Math.max(0, Number(ss.outputDuration) || 0) : 0, fps: Math.round(st.activeFps ?? 0), cpu: Math.round(st.cpuUsage ?? 0), congestion: ss.outputCongestion ?? null,
         drop: pct(d('nS'), d('nT')), render: pct(d('rS'), d('rT')), encode: pct(d('eS'), d('eT')),
         kbps: ss.outputActive && sec > 0 ? Math.round((d('bytes') * 8) / 1000 / sec) : 0,
       };

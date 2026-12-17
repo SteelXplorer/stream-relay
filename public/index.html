@@ -125,7 +125,7 @@ input:not([type=checkbox], [type=range], [type=file]), select { width: 100%; bac
 .log .error span:last-child { color: var(--air); } .log .ok span:last-child { color: var(--phone); } .log .warn span:last-child { color: var(--clips); }
 
 .notice { background: var(--panel); border-radius: 14px; padding: 18px 24px; margin: 8px 0 20px; }
-.notice .code { font: 600 30px var(--mono); letter-spacing: .12em; margin: 6px 0; }
+.notice .code, #device .code { font: 600 30px var(--mono); letter-spacing: .12em; margin: 6px 0; }
 .notice form { display: grid; gap: 10px; grid-template-columns: 1fr auto; max-width: 560px; margin-top: 12px; }
 a { color: var(--link); }
 #toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--text); color: var(--bg); padding: 10px 18px; border-radius: 8px; max-width: 90vw; z-index: 5; }
@@ -207,12 +207,6 @@ table.vals { width: 100%; border-collapse: collapse; font-size: 13px; font-varia
     <strong>Einmalig: Twitch-App hinterlegen</strong>
     <p class="muted">Lege auf <a href="https://dev.twitch.tv/console/apps/create" target="_blank" rel="noreferrer">dev.twitch.tv</a> eine App an (Client-Typ „Öffentlich“, Weiterleitungs-URL http://localhost) und füge die Client-ID hier ein. Wer das Programm von dir bekommt, braucht diesen Schritt nicht mehr.</p>
     <form id="clientForm"><input id="clientInput" aria-label="Twitch-Client-ID" placeholder="Client-ID" autocomplete="off" spellcheck="false"><button>Speichern</button></form>
-  </div>
-  <div class="notice" id="device" hidden>
-    <strong>Anmeldung bei Twitch bestätigen</strong>
-    <p class="muted">Öffne die Twitch-Seite und prüfe, ob dort dieser Code steht:</p>
-    <p class="code" id="deviceCode"></p>
-    <div class="row"><a id="deviceLink" target="_blank" rel="noreferrer">Twitch-Seite öffnen</a><button id="deviceCancel" class="plain">Abbrechen</button></div>
   </div>
   </div>
 
@@ -546,6 +540,13 @@ table.vals { width: 100%; border-collapse: collapse; font-size: 13px; font-varia
   <p class="muted">Stream Relay ist ein kostenloses Projekt von <a id="authorLink" target="_blank" rel="noreferrer"></a>. Schau gern auf Twitch vorbei.</p>
   <a id="donate" class="donate" target="_blank" rel="noreferrer" hidden>Projekt unterstützen</a>
 </footer>
+<dialog id="device" aria-labelledby="deviceHead">
+  <h2 id="deviceHead">Anmeldung bei Twitch bestätigen</h2>
+  <p class="muted">Öffne die Twitch-Seite und prüfe, ob dort dieser Code steht:</p>
+  <p class="code" id="deviceCode"></p>
+  <p class="muted">Sobald du auf Twitch zugestimmt hast, schließt sich dieses Fenster von selbst.</p>
+  <div class="row end"><button id="deviceCancel" class="plain">Abbrechen</button><a id="deviceLink" class="btn next" target="_blank" rel="noreferrer">Twitch-Seite öffnen</a></div>
+</dialog>
 <dialog id="chanDlg" aria-labelledby="chanHead">
   <h2 id="chanHead">Titel und Kategorie</h2>
   <div id="chanAllow" class="gap"><p>Dafür braucht Stream Relay bei Twitch ein zusätzliches Recht. Du bestätigst es wie bei der Anmeldung mit einem Code.</p><div class="row end"><button data-close>Abbrechen</button><button data-allow class="twitch">Bei Twitch erlauben</button></div></div>
@@ -609,16 +610,17 @@ function render(s) {
   const live = o.state === 'live', running = o.state !== 'off', cam = src.active === 'live';
   const test = cfg.target === 'twitch' && cfg.testMode;
 
-  $('headline').textContent = live ? t`${test ? t`Testübertragung` : t`Auf Sendung`} seit ${span(s.now - o.connectedAt)}` : running ? t`Verbindung wird aufgebaut` : t`Nicht auf Sendung`;
-  $('headline').className = live ? 'air' : 'muted';
-  document.title = live ? '● Stream Relay' : 'Stream Relay';
+  const obsAir = cfg.target === 'obs' && cfg.obsWatch && s.health.obs.state === 'on' && s.health.obs.stream?.on;
+  $('headline').textContent = obsAir ? t`Auf Sendung über OBS seit ${span(s.health.obs.stream.duration)}` : live ? t`${test ? t`Testübertragung` : t`Auf Sendung`} seit ${span(s.now - o.connectedAt)}` : running ? t`Verbindung wird aufgebaut` : t`Nicht auf Sendung`;
+  $('headline').className = live || obsAir ? 'air' : 'muted';
+  document.title = live || obsAir ? '● Stream Relay' : 'Stream Relay';
 
   $('username').textContent = tw.user?.name || '';
   $('avatar').hidden = !tw.user?.avatar; if (tw.user?.avatar && $('avatar').src !== tw.user.avatar) $('avatar').src = tw.user.avatar;
   $('login2').hidden = !!tw.user || !tw.configured || !!tw.pending; $('logout').hidden = !tw.user;
   $('account').textContent = tw.user ? t`Angemeldet als ${tw.user.name}` : tw.error || t`Nicht angemeldet`;
   $('setup').hidden = tw.configured && !editClient; $('editClient').hidden = !!tw.user || !tw.configured || !!tw.pending;
-  $('device').hidden = !tw.pending;
+  { const d = $('device'); if (tw.pending && !d.open) d.showModal(); else if (!tw.pending && d.open) d.close(); }
   if (tw.pending) { $('deviceCode').textContent = tw.pending.code; $('deviceLink').href = tw.pending.uri; }
 
   $('screen').classList.toggle('air', live);
@@ -639,7 +641,13 @@ function render(s) {
     nums: cam || !cfg.clips ? '' : src.item && !src.item.standby && src.item.id !== 'standby' ? src.item.title : c.busy,
   });
   const toObs = cfg.target === 'obs';
-  if (toObs) node('nOut', { on: s.obs.viewers > 0, color: s.obs.viewers ? 'var(--air)' : 'var(--line)', title: 'OBS', alert: false, state: s.obs.viewers ? t`OBS zeigt das Bild` : t`Wartet auf die Browserquelle`, nums: '' });
+  // Ist OBS über den WebSocket verbunden, zeigt der Live-Bereich, ob OBS gerade sendet.
+  const os = toObs && cfg.obsWatch && s.health.obs.state === 'on' ? s.health.obs.stream : null, obsLive = !!os?.on;
+  if (toObs) node('nOut', {
+    on: obsLive || s.obs.viewers > 0, color: obsLive || s.obs.viewers ? 'var(--air)' : 'var(--line)', title: 'OBS', alert: !!os?.reconnecting,
+    state: os?.reconnecting ? t`OBS verbindet neu` : obsLive ? (s.obs.viewers ? t`OBS sendet, dein Bild ist drin` : t`OBS sendet, Browserquelle fehlt`) : s.obs.viewers ? (os ? t`OBS zeigt das Bild, sendet aber nicht` : t`OBS zeigt das Bild`) : t`Wartet auf die Browserquelle`,
+    nums: obsLive ? [os.kbps && mbit(os.kbps), tw.live && t`${tw.live.viewers} Zuschauer`].filter(Boolean).join('  ') : '',
+  });
   else node('nOut', {
     on: live, color: live ? 'var(--air)' : 'var(--line)', title: cfg.target === 'twitch' ? 'Twitch' : t`Eigenes Ziel`, alert: !!o.error,
     state: o.error || (live ? (test ? t`Test läuft, nicht öffentlich` : t`Stream läuft`) : running ? t`Verbindet` : t`Aus`),
@@ -657,7 +665,7 @@ function render(s) {
   go.textContent = running ? (confirmStop > Date.now() ? t`Wirklich beenden?` : t`Stream beenden`) : test ? t`Test starten` : t`Live gehen`;
   go.classList.toggle('stop', running); go.disabled = blocked;
   $('login').hidden = !blocked || !tw.configured || !!tw.pending; go.hidden = toObs || blocked;
-  $('goHint').textContent = toObs ? (s.obs.viewers ? t`Live gehst du in OBS.` : '') : blocked ? tw.error || '' : test && !running ? t`Testmodus ist an, niemand sieht den Stream.` : '';
+  $('goHint').textContent = toObs ? (obsLive ? t`OBS sendet seit ${span(os.duration)}.` : os ? t`Live gehst du in OBS. OBS sendet gerade nicht.` : s.obs.viewers ? (cfg.obsWatch ? t`Live gehst du in OBS.` : t`Live gehst du in OBS. Schalte unter „Zustand“ „OBS überwachen“ ein, dann steht hier, ob OBS sendet.`) : '') : blocked ? tw.error || '' : test && !running ? t`Testmodus ist an, niemand sieht den Stream.` : '';
 
   const a = s.about;
   $('about').hidden = $('byline').hidden = !a.author || !a.url;
@@ -1080,6 +1088,7 @@ $('quit').onclick = async () => {
 };
 $('logout').onclick = () => act('twitch/logout');
 $('deviceCancel').onclick = () => act('twitch/cancel');
+$('device').oncancel = (e) => { e.preventDefault(); act('twitch/cancel'); };
 $('clientForm').onsubmit = (e) => { e.preventDefault(); act('twitch/client', { id: $('clientInput').value }).then((ok) => { if (ok) { editClient = false; render(S); } }); };
 $('editClient').onclick = () => { editClient = !editClient; render(S); };
 $('skip').onclick = () => act('skip');

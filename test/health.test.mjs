@@ -67,7 +67,7 @@ test('OBS: Anmeldung mit Passwort, verlorene Bilder über 30 Sekunden', async ()
   let n = 0;
   const stats = () => ({
     GetStats: { activeFps: 60, cpuUsage: 12, renderTotalFrames: 1000 + n * 120, renderSkippedFrames: n * 3, outputTotalFrames: 1000 + n * 120, outputSkippedFrames: 0 },
-    GetStreamStatus: { outputActive: true, outputTotalFrames: 500 + n * 120, outputSkippedFrames: n * 6, outputBytes: n * 1250000, outputCongestion: 0.1 },
+    GetStreamStatus: { outputActive: true, outputTotalFrames: 500 + n * 120, outputSkippedFrames: n * 6, outputBytes: n * 1250000, outputCongestion: 0.1, outputDuration: 60000 + n * 2000, outputReconnecting: false },
   });
   Object.assign(settings, { obsWatch: true, obsPort: 4455, obsPassword: 'geheim' });
   const fake = fakeObs({ password: 'geheim', stats }), w = new ObsWatch({ socket: fake.socket });
@@ -77,6 +77,8 @@ test('OBS: Anmeldung mit Passwort, verlorene Bilder über 30 Sekunden', async ()
   assert.equal(w.stats.drop, 5, '6 von 120 Bildern je Schritt');
   assert.equal(w.stats.render, 2.5); assert.equal(w.stats.encode, 0);
   assert.equal(w.stats.kbps, 5000); assert.equal(w.stats.fps, 60); assert.ok(w.stats.streaming);
+  assert.deepEqual(w.status.stream, { on: true, reconnecting: false, duration: w.stats.duration, kbps: 5000 }, 'Sendestatus für den Live-Bereich');
+  assert.ok(w.stats.duration >= 60000);
 
   settings.obsPassword = 'falsch';
   const w2 = new ObsWatch({ socket: fakeObs({ password: 'geheim', stats }).socket });
