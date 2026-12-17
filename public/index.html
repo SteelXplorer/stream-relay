@@ -89,7 +89,22 @@ textarea { width: 100%; height: 300px; font: 12.5px/1.5 var(--mono); color: inhe
 
 .title { display: flex; justify-content: space-between; align-items: center; gap: 12px 24px; flex-wrap: wrap; margin: 20px 0 22px; }
 .panel { background: var(--panel); border-radius: 14px; padding: 22px 24px; min-width: 0; }
-[data-tab=handy], [data-tab=einstellungen] { max-width: 800px; margin: 0 auto; }
+[data-tab=handy], [data-tab=chat] { max-width: 800px; margin: 0 auto; }
+[data-tab=einstellungen] { max-width: 1040px; margin: 0 auto; }
+/* Einstellungen: Gruppen mit Sprungleiste, breit links fest, schmal als Leiste oben */
+.setwrap { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 32px; align-items: start; }
+.setnav { position: sticky; top: 20px; display: grid; gap: 2px; }
+.setnav button { background: none; text-align: left; color: var(--muted); padding: 8px 14px; }
+.setnav button:hover { color: var(--text); border-color: transparent; }
+.setnav button[aria-current] { background: var(--raised); color: var(--text); font-weight: 600; }
+.group { scroll-margin-top: 20px; } .group + .group { margin-top: 40px; }
+.gh { font-size: 12.5px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 0 0 12px 2px; }
+@media (max-width: 900px) {
+  .setwrap { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .setnav { top: 0; z-index: 5; display: flex; overflow-x: auto; background: var(--bg); padding: 8px 0; margin-inline: -4px; }
+  .setnav button { white-space: nowrap; }
+  .group { scroll-margin-top: 64px; }
+}
 html { scrollbar-gutter: stable; }
 .stack { display: grid; gap: 16px; } .stack + .stack { margin-top: 16px; }
 .two { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; align-items: start; }
@@ -195,7 +210,7 @@ table.vals { width: 100%; border-collapse: collapse; font-size: 13px; font-varia
 <header>
   <h1>Stream Relay <a id="byline" class="by" target="_blank" rel="noreferrer" hidden></a></h1>
   <button id="menuBtn" aria-expanded="false" aria-controls="tabs"><svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><path d="M1 1h16M1 7h16M1 13h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="menuName"></span></button>
-  <nav class="tabs" id="tabs" aria-label="Bereiche"><a href="#live">Live</a><a href="#clips">Clips</a><a href="#momente">Momente</a><a href="#zustand">Zustand</a><a href="#handy">Handy</a><a href="#einstellungen">Einstellungen</a></nav>
+  <nav class="tabs" id="tabs" aria-label="Bereiche"><a href="#live">Live</a><a href="#clips">Clips</a><a href="#momente">Momente</a><a href="#chat">Chat</a><a href="#handy">Handy</a><a href="#zustand">Zustand</a><a href="#einstellungen">Einstellungen</a></nav>
   <div class="account">
     <span id="headline" class="muted" role="status"></span>
     <img id="avatar" alt="" hidden><span id="username"></span>
@@ -483,38 +498,19 @@ table.vals { width: 100%; border-collapse: collapse; font-size: 13px; font-varia
     </div>
   </section>
 
-  <section data-tab="einstellungen" aria-labelledby="tSet" hidden>
-    <div class="title"><h2 id="tSet">Einstellungen</h2><p class="muted">Änderungen werden sofort gespeichert.</p></div>
-    <form class="stack" data-settings>
-      <div class="panel">
-        <h3>Wohin soll gesendet werden?</h3>
-        <div class="fields">
-          <label>Ziel<select name="target"><option value="twitch">Twitch</option><option value="obs">OBS (Browserquelle)</option><option value="custom">Andere Adresse</option></select></label>
-          <label id="customLabel">Adresse mit Schlüssel<input name="customUrl" type="password" placeholder="rtmp://..." autocomplete="off"></label>
-        </div>
-        <label id="testLabel" class="switch"><input name="testMode" type="checkbox"><span>Testmodus<small>Sendet an Twitch, ohne öffentlich live zu sein. Ergebnis auf inspector.twitch.tv.</small></span></label>
-        <div id="obsHelp" hidden>
-          <dl id="obsUrl"></dl>
-          <ol class="steps">
-            <li>Füge in OBS unter „Quellen“ eine <b>Browserquelle</b> hinzu und trage die Adresse ein.</li>
-            <li id="obsSize"></li>
-            <li>Setze den Haken bei „Audio über OBS steuern“. Live gehst du dann wie gewohnt in OBS.</li>
-          </ol>
-          <p class="muted">OBS muss auf diesem PC laufen. Nur kurz vom PC weg? Schalte die Clips aus und lege die Quelle in OBS ganz nach oben. Dein Handybild liegt dann über deiner Szene, solange das Handy sendet.</p>
-        </div>
-      </div>
-      <div class="panel" data-out>
-        <label class="switch"><input name="record" type="checkbox"><span>Stream aufnehmen<small>Speichert jeden Stream als Video auf diesem PC, etwa <b id="recSize"></b> pro Stunde.</small></span></label>
-        <div id="recOn" class="sub" hidden>
-          <label>Ordner<input name="recordDir" autocomplete="off" spellcheck="false"></label>
-          <div class="row"><button type="button" id="recFolder">Ordner öffnen</button><span id="recState" class="muted"></span></div>
-        </div>
-      </div>
-      <div class="panel">
+  <section data-tab="chat" aria-labelledby="tChat" hidden>
+    <div class="title"><h2 id="tChat">Chat</h2></div>
+    <div class="stack">
+      <form class="panel" data-settings>
         <label class="switch"><input name="chat" type="checkbox"><span>Steuerung über den Twitch-Chat<small>Schalte unterwegs um, indem du Befehle in deinen Chat schreibst.</small></span></label>
-        <div id="chatOn" class="sub" hidden>
+        <div id="chatGate">
           <div id="chatAllow" class="lead" hidden><p class="muted">Dafür braucht Stream Relay bei Twitch ein zusätzliches Recht: Chat lesen und antworten.</p><button type="button" data-allow class="twitch">Bei Twitch erlauben</button></div>
           <p id="chatState" class="muted"></p>
+        </div>
+      </form>
+      <div id="chatOn" class="stack" hidden>
+        <form class="panel" data-settings>
+          <h3>Steuern</h3>
           <label class="switch"><input name="chatMods" type="checkbox"><span>Mods dürfen auch steuern<small>Sonst hört Stream Relay nur auf dich.</small></span></label>
           <dl class="cmds">
             <dt>!clips</dt><dd>Kamera ausblenden</dd>
@@ -524,62 +520,117 @@ table.vals { width: 100%; border-collapse: collapse; font-size: 13px; font-varia
             <dt>!live</dt><dd>Stream starten</dd>
             <dt>!stop</dt><dd>Stream beenden, zur Sicherheit zweimal schreiben</dd>
           </dl>
-          <h4 class="gap">Für alle im Chat</h4>
+        </form>
+        <div class="panel">
+          <h3>Für alle im Chat</h3>
+          <p class="muted">Jeder Befehl höchstens alle 30 Sekunden.</p>
           <dl class="cmds">
             <dt>!uptime</dt><dd>Wie lange läuft der Stream schon?</dd>
             <dt>!bitrate</dt><dd>Wie viel kommt vom Handy und geht zu Twitch?</dd>
             <dt>!clipliste</dt><dd>Die letzten drei Twitch-Clips aus den Momenten</dd>
             <dt>!akku, !wo</dt><dd>Akku und Ort vom Handy, wenn unter „Handy“ eingeschaltet</dd>
           </dl>
-          <h4 class="gap">Eigene Befehle</h4>
+        </div>
+        <div class="panel">
+          <h3>Eigene Befehle</h3>
           <p class="muted">Feste Antworten, etwa für !discord oder !setup. Jeder im Chat kann sie nutzen, jeder Befehl höchstens alle 30 Sekunden.</p>
           <div id="textCmds" class="textCmds"></div>
           <div class="row"><button type="button" id="textAdd">Befehl hinzufügen</button><button type="button" id="textSave" class="next">Befehle speichern</button></div>
         </div>
       </div>
-      <div class="panel">
-        <h3>Bildqualität</h3>
-        <div class="fields three">
-          <label>Auflösung<select name="height" data-num><option value="1080">1080p</option><option value="720">720p</option></select></label>
-          <label>Bilder pro Sekunde<select name="fps" data-num><option>30</option><option>60</option></select></label>
-          <label>Bitrate in kbit/s<input name="bitrate" type="number" min="1000" max="8000" step="100" data-num></label>
+    </div>
+  </section>
+  <section data-tab="einstellungen" aria-labelledby="tSet" hidden>
+    <div class="title"><h2 id="tSet">Einstellungen</h2><p class="muted">Änderungen werden sofort gespeichert.</p></div>
+    <div class="setwrap">
+    <nav class="setnav" aria-label="Gruppen"><button type="button" data-jump="set-senden">Senden</button><button type="button" data-jump="set-konto">Konto und Datenschutz</button><button type="button" data-jump="set-programm">Programm</button><button type="button" data-jump="set-hilfe">Hilfe</button></nav>
+    <div class="setbody">
+      <div class="group" id="set-senden">
+        <h3 class="gh">Senden</h3>
+        <div class="stack">
+        <form class="panel" data-settings>
+          <h3>Wohin soll gesendet werden?</h3>
+          <div class="fields">
+            <label>Ziel<select name="target"><option value="twitch">Twitch</option><option value="obs">OBS (Browserquelle)</option><option value="custom">Andere Adresse</option></select></label>
+            <label id="customLabel">Adresse mit Schlüssel<input name="customUrl" type="password" placeholder="rtmp://..." autocomplete="off"></label>
+          </div>
+          <label id="testLabel" class="switch"><input name="testMode" type="checkbox"><span>Testmodus<small>Sendet an Twitch, ohne öffentlich live zu sein. Ergebnis auf inspector.twitch.tv.</small></span></label>
+          <div id="obsHelp" hidden>
+            <dl id="obsUrl"></dl>
+            <ol class="steps">
+              <li>Füge in OBS unter „Quellen“ eine <b>Browserquelle</b> hinzu und trage die Adresse ein.</li>
+              <li id="obsSize"></li>
+              <li>Setze den Haken bei „Audio über OBS steuern“. Live gehst du dann wie gewohnt in OBS.</li>
+            </ol>
+            <p class="muted">OBS muss auf diesem PC laufen. Nur kurz vom PC weg? Schalte die Clips aus und lege die Quelle in OBS ganz nach oben. Dein Handybild liegt dann über deiner Szene, solange das Handy sendet.</p>
+          </div>
+        </form>
+        <form class="panel" data-settings>
+          <h3>Bildqualität</h3>
+          <div class="fields three">
+            <label>Auflösung<select name="height" data-num><option value="1080">1080p</option><option value="720">720p</option></select></label>
+            <label>Bilder pro Sekunde<select name="fps" data-num><option>30</option><option>60</option></select></label>
+            <label>Bitrate in kbit/s<input name="bitrate" type="number" min="1000" max="8000" step="100" data-num></label>
+          </div>
+          <p class="muted">Nach einer Änderung werden deine Clips neu vorbereitet. <span id="encoder"></span></p>
+        </form>
+        <form class="panel" data-settings>
+          <h3>Wenn das Handy ausfällt</h3>
+          <div class="fields three">
+            <label>Umschalten nach<select name="fallbackSeconds" data-num><option value="1">1 Sekunde</option><option value="2">2 Sekunden</option><option value="3">3 Sekunden</option><option value="5">5 Sekunden</option><option value="10">10 Sekunden</option><option value="20">20 Sekunden</option><option value="30">30 Sekunden</option></select></label>
+            <label>Signal zu schwach unter<select name="minPhoneKbps" data-num><option value="0">Nie umschalten</option><option value="300">0,3 Mbit/s</option><option value="500">0,5 Mbit/s</option><option value="800">0,8 Mbit/s</option><option value="1000">1 Mbit/s</option><option value="1500">1,5 Mbit/s</option></select></label>
+            <label data-out>Stream beenden nach<select name="autoStopMinutes" data-num><option value="0">Nie</option><option value="5">5 Minuten</option><option value="10">10 Minuten</option><option value="15">15 Minuten</option><option value="30">30 Minuten</option><option value="60">1 Stunde</option></select></label>
+          </div>
+          <label data-out class="switch"><input name="autoStart" type="checkbox"><span>Automatisch live gehen<small>Startet den Stream, sobald das Handy sendet.</small></span></label>
+        </form>
+        <form class="panel" data-out data-settings>
+          <label class="switch"><input name="record" type="checkbox"><span>Stream aufnehmen<small>Speichert jeden Stream als Video auf diesem PC, etwa <b id="recSize"></b> pro Stunde.</small></span></label>
+          <div id="recOn" class="sub" hidden>
+            <label>Ordner<input name="recordDir" autocomplete="off" spellcheck="false"></label>
+            <div class="row"><button type="button" id="recFolder">Ordner öffnen</button><span id="recState" class="muted"></span></div>
+          </div>
+        </form>
         </div>
-        <p class="muted">Nach einer Änderung werden deine Clips neu vorbereitet. <span id="encoder"></span></p>
       </div>
-      <div class="panel">
-        <h3>Wenn das Handy ausfällt</h3>
-        <div class="fields three">
-          <label>Umschalten nach<select name="fallbackSeconds" data-num><option value="1">1 Sekunde</option><option value="2">2 Sekunden</option><option value="3">3 Sekunden</option><option value="5">5 Sekunden</option><option value="10">10 Sekunden</option><option value="20">20 Sekunden</option><option value="30">30 Sekunden</option></select></label>
-          <label>Signal zu schwach unter<select name="minPhoneKbps" data-num><option value="0">Nie umschalten</option><option value="300">0,3 Mbit/s</option><option value="500">0,5 Mbit/s</option><option value="800">0,8 Mbit/s</option><option value="1000">1 Mbit/s</option><option value="1500">1,5 Mbit/s</option></select></label>
-          <label data-out>Stream beenden nach<select name="autoStopMinutes" data-num><option value="0">Nie</option><option value="5">5 Minuten</option><option value="10">10 Minuten</option><option value="15">15 Minuten</option><option value="30">30 Minuten</option><option value="60">1 Stunde</option></select></label>
+      <div class="group" id="set-konto">
+        <h3 class="gh">Konto und Datenschutz</h3>
+        <div class="stack">
+        <div class="panel lead">
+          <div><h3>Twitch-Konto</h3><p class="muted" id="account"></p></div>
+          <div class="row"><button id="login2" class="twitch" hidden>Mit Twitch anmelden</button><button id="logout" hidden>Abmelden</button></div>
         </div>
-        <label data-out class="switch"><input name="autoStart" type="checkbox"><span>Automatisch live gehen<small>Startet den Stream, sobald das Handy sendet.</small></span></label>
-      </div>
-    </form>
-    <div class="stack">
-      <div class="panel lead">
-        <div><h3>Twitch-Konto</h3><p class="muted" id="account"></p></div>
-        <div class="row"><button id="login2" class="twitch" hidden>Mit Twitch anmelden</button><button id="logout" hidden>Abmelden</button></div>
-      </div>
-      <form class="panel" id="shareForm" data-settings hidden><label class="switch"><input name="shareName" type="checkbox"><span>Twitch-Namen dem Entwickler mitteilen<small>Sendet einmalig nur deinen Twitch-Namen, damit er mal in deinem Chat vorbeischauen kann. Ein schon gesendeter Name lässt sich nicht zurückholen.</small></span></label></form>
-      <div class="panel">
-        <div class="lead">
-          <div><h3>Version <span id="verNow"></span></h3><p class="muted" id="verState"></p></div>
-          <div class="row"><button id="updCheck">Nach Updates suchen</button><button id="updGo2" class="next">Jetzt aktualisieren</button></div>
+        <form class="panel" id="shareForm" data-settings hidden><label class="switch"><input name="shareName" type="checkbox"><span>Twitch-Namen dem Entwickler mitteilen<small>Sendet einmalig nur deinen Twitch-Namen, damit er mal in deinem Chat vorbeischauen kann. Ein schon gesendeter Name lässt sich nicht zurückholen.</small></span></label></form>
+        <form class="panel" id="crashForm" data-settings hidden><label>Nach einem Absturz den Problembericht an den Entwickler senden<select name="crashReports"><option value="ask">Jedes Mal fragen</option><option value="always">Immer, ohne zu fragen</option><option value="never">Nie</option></select></label></form>
         </div>
-        <label class="switch" style="margin-top:18px"><input id="updAuto" type="checkbox"><span>Automatisch nach Updates suchen<small>Fragt zweimal am Tag bei GitHub nach. Installiert wird erst, wenn du zustimmst.</small></span></label>
       </div>
-      <div class="panel lead">
-        <div><h3>Stream Relay beenden</h3><p class="muted">Beendet das Programm und einen laufenden Stream. Schließt du nur das Fenster, läuft Stream Relay im Hintergrund weiter, erreichbar über das Symbol neben der Uhr.</p></div>
-        <button id="quit">Beenden</button>
+      <div class="group" id="set-programm">
+        <h3 class="gh">Programm</h3>
+        <div class="stack">
+        <div class="panel">
+          <div class="lead">
+            <div><h3>Version <span id="verNow"></span></h3><p class="muted" id="verState"></p></div>
+            <div class="row"><button id="updCheck">Nach Updates suchen</button><button id="updGo2" class="next">Jetzt aktualisieren</button></div>
+          </div>
+          <label class="switch" style="margin-top:18px"><input id="updAuto" type="checkbox"><span>Automatisch nach Updates suchen<small>Fragt zweimal am Tag bei GitHub nach. Installiert wird erst, wenn du zustimmst.</small></span></label>
+        </div>
+        <form class="panel" data-settings><label>Sprache / Language<select name="language"><option value="auto">Automatisch / Automatic</option><option value="de">Deutsch</option><option value="en">English</option></select></label></form>
+        <div class="panel lead">
+          <div><h3>Stream Relay beenden</h3><p class="muted">Beendet das Programm und einen laufenden Stream. Schließt du nur das Fenster, läuft Stream Relay im Hintergrund weiter, erreichbar über das Symbol neben der Uhr.</p></div>
+          <button id="quit">Beenden</button>
+        </div>
+        </div>
       </div>
-      <form class="panel" data-settings><label>Sprache / Language<select name="language"><option value="auto">Automatisch / Automatic</option><option value="de">Deutsch</option><option value="en">English</option></select></label></form>
-      <div class="panel lead">
-        <div><h3>Etwas klappt nicht?</h3><p class="muted">Der Problembericht hilft bei der Fehlersuche. Schlüssel, Namen und Adressen werden entfernt.</p></div>
-        <button id="probOpen">Bericht erstellen</button>
+      <div class="group" id="set-hilfe">
+        <h3 class="gh">Hilfe</h3>
+        <div class="stack">
+        <div class="panel lead">
+          <div><h3>Etwas klappt nicht?</h3><p class="muted">Der Problembericht hilft bei der Fehlersuche. Schlüssel, Namen und Adressen werden entfernt.</p></div>
+          <button id="probOpen">Bericht erstellen</button>
+        </div>
+        <details class="panel"><summary>Protokoll</summary><ul class="log" id="log"></ul></details>
+        </div>
       </div>
-      <form class="panel" id="crashForm" data-settings hidden><label>Nach einem Absturz den Problembericht an den Entwickler senden<select name="crashReports"><option value="ask">Jedes Mal fragen</option><option value="always">Immer, ohne zu fragen</option><option value="never">Nie</option></select></label></form>
-      <details class="panel"><summary>Protokoll</summary><ul class="log" id="log"></ul></details>
+    </div>
     </div>
   </section>
   </div>
@@ -1340,6 +1391,18 @@ for (const f of FIELDS) f.onchange = async () => {
 };
 for (const f of document.querySelectorAll('[data-settings]')) f.onsubmit = (e) => { e.preventDefault(); document.activeElement.blur(); };
 showTab();
+// Sprungleiste der Einstellungen: springt zur Gruppe und zeigt, wo man gerade ist
+const JUMPS = [...document.querySelectorAll('[data-jump]')], GROUPS = JUMPS.map((b) => $(b.dataset.jump));
+for (const b of JUMPS) b.onclick = () => $(b.dataset.jump).scrollIntoView({ behavior: 'smooth', block: 'start' });
+function markGroup() {
+  if (location.hash !== '#einstellungen') return;
+  let cur = GROUPS[0];
+  for (const g of GROUPS) if (g.getBoundingClientRect().top < 160) cur = g;
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = GROUPS.at(-1);
+  for (const b of JUMPS) b.toggleAttribute('aria-current', b.dataset.jump === cur.id);
+}
+addEventListener('scroll', markGroup, { passive: true });
+addEventListener('hashchange', markGroup); markGroup();
 
 async function poll() {
   if (ended) return;

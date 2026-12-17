@@ -223,7 +223,7 @@ export default {
   'Clips: {0} von {1} bereit, Fehler: {2}': 'Clips: {0} of {1} ready, error: {2}', 'Aufnahme: {0}, Fehler: {1}': 'Recording: {0}, error: {1}', 'Firewall: {0}, Anschluss: {1}': 'Firewall: {0}, line: {1}', 'Netzwerke: {0}, Tailscale {1}': 'Networks: {0}, Tailscale {1}', 'Einstellungen:': 'Settings:', 'Protokoll (neueste zuerst):': 'Log (newest first):',
 
   // Momente
-  ...same('!clip', 'Port', 'Normal', 'Upload', 'Offline', '{0} s', 'Twitch-Clip: {0}', 'Short: {0}'),
+  ...same('Chat', '!clip', 'Port', 'Normal', 'Upload', 'Offline', '{0} s', 'Twitch-Clip: {0}', 'Short: {0}'),
   'Menü, {0}': 'Menu, {0}', 'Twitch-Namen dem Entwickler mitteilen': 'Tell the developer my Twitch name', 'Sendet einmalig nur deinen Twitch-Namen, damit er mal in deinem Chat vorbeischauen kann. Ein schon gesendeter Name lässt sich nicht zurückholen.': 'Sends only your Twitch name, once, so he can drop by your chat. A name that has already been sent cannot be taken back.', 'Darf der Entwickler mal vorbeischauen?': 'May the developer drop by?', 'Stream Relay ist kostenlos. Der Entwickler freut sich zu sehen, wer es nutzt, und schaut gern mal in deinem Chat vorbei. Dafür würde einmalig dein Twitch-Name an ihn gesendet, sonst nichts.': 'Stream Relay is free. The developer is happy to see who uses it and likes to drop by your chat. For that, your Twitch name would be sent to him once, nothing else.', 'Das kannst du jederzeit unter Einstellungen → Twitch-Konto ändern.': 'You can change this at any time under Settings → Twitch account.', 'Nein, danke': 'No, thanks', 'Ja, gern': 'Yes, sure', 'Danke! Dein Twitch-Name wird übermittelt.': 'Thanks! Your Twitch name is being sent.', 'Twitch-Name an den Entwickler übermittelt': 'Twitch name sent to the developer', 'Twitch-Name ließ sich nicht übermitteln, neuer Versuch beim nächsten Start: {0}': 'Could not send the Twitch name, trying again at the next start: {0}',
   'Es zählen Emotes, Lacher wie KEKW, LOL oder XD und Rufe wie „clip it“. Normale Nachrichten zählen nicht.': 'Emotes, laughs such as KEKW, LOL or XD and calls such as “clip it” count. Normal messages do not.', 'Auf Sendung über OBS seit {0}': 'On air via OBS for {0}', 'OBS verbindet neu': 'OBS is reconnecting', 'OBS sendet, dein Bild ist drin': 'OBS is streaming with your picture', 'OBS sendet, Browserquelle fehlt': 'OBS is streaming, browser source missing', 'OBS zeigt das Bild, sendet aber nicht': 'OBS shows the picture but is not streaming', 'OBS sendet seit {0}.': 'OBS has been streaming for {0}.', 'Live gehst du in OBS. OBS sendet gerade nicht.': 'You go live in OBS. OBS is not streaming right now.', 'Live gehst du in OBS. Schalte unter „Zustand“ „OBS überwachen“ ein, dann steht hier, ob OBS sendet.': 'You go live in OBS. Turn on “Monitor OBS” under “Health” to see here whether OBS is streaming.',
   'Sobald du auf Twitch zugestimmt hast, schließt sich dieses Fenster von selbst.': 'Once you have agreed on Twitch, this window closes by itself.', 'Stream Relay beenden': 'Quit Stream Relay', 'Beendet das Programm und einen laufenden Stream. Schließt du nur das Fenster, läuft Stream Relay im Hintergrund weiter, erreichbar über das Symbol neben der Uhr.': 'Quits the program and any running stream. If you only close the window, Stream Relay keeps running in the background, reachable from the icon next to the clock.',
@@ -392,4 +392,10 @@ export default {
   "Erst den Download abbrechen.": "Cancel the download first.",
   "Whisper wird eingerichtet …": "Setting up Whisper …",
   "Whisper ist noch nicht heruntergeladen.": "Whisper has not been downloaded yet.",
+  "Steuern": "Control",
+  "Jeder Befehl höchstens alle 30 Sekunden.": "Each command at most every 30 seconds.",
+  "Konto und Datenschutz": "Account and privacy",
+  "Programm": "App",
+  "Hilfe": "Help",
+  "Gruppen": "Groups",
 };
