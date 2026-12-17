@@ -317,6 +317,8 @@ class MainWindow : Form {
       if (!Own(e.Uri)) { e.Cancel = true; Open(e.Uri); }
     };
     web.Source = new Uri(Program.Url + "/");
+    Fit();
+    Resize += delegate { Fit(); };
   }
 
   static bool Own(string uri) {
@@ -356,6 +358,16 @@ class MainWindow : Form {
       Directory.CreateDirectory(Path.GetDirectoryName(boundsFile));
       File.WriteAllText(boundsFile, string.Join(",", r.X, r.Y, r.Width, r.Height, WindowState == FormWindowState.Maximized ? 1 : 0));
     } catch { }
+  }
+
+  // Großes Fenster: Seite vergrößern wie mit Strg und Plus, aber nur so weit, dass der Live-Bereich ohne Scrollen ganz zu sehen ist.
+  // Die Seite ist für mindestens 1180 x 860 Punkte gebaut, darunter bleibt es bei 100 %.
+  void Fit() {
+    if (web.CoreWebView2 == null || WindowState == FormWindowState.Minimized || ClientSize.Width == 0) return;
+    double dpi = DeviceDpi / 96.0, w = ClientSize.Width / dpi, h = ClientSize.Height / dpi;
+    double z = Math.Max(1.0, Math.Min(2.0, Math.Min(w / 1180.0, h / 860.0)));
+    z = Math.Floor(z * 20) / 20; // in 5-%-Schritten
+    if (Math.Abs(web.ZoomFactor - z) > 0.001) web.ZoomFactor = z;
   }
 
   protected override void OnVisibleChanged(EventArgs e) { base.OnVisibleChanged(e); if (!Visible) SaveBounds(); }
