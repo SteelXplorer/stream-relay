@@ -48,7 +48,7 @@ Empfohlene Apps, beide kostenlos: **Moblin** (iPhone, Einrichtung per QR-Code) u
 
 ## Datenschutz
 
-**Der Ersteller bekommt keine Daten von dir.** Stream Relay hat keinen eigenen Server und sendet keine Nutzungsstatistik. Er sieht weder deinen Stream-Schlüssel noch deine Clips, dein Bild oder ob du das Programm benutzt.
+**Der Ersteller bekommt keine Daten von dir.** Stream Relay hat keinen eigenen Server und sendet keine Nutzungsstatistik. SteelXplorer sieht also weder deinen Stream-Schlüssel noch deine Clips, dein Bild oder ob du das Programm benutzt.
 
 Twitch-Anmeldung, Einstellungen und Clips liegen nur auf deinem PC unter `C:\Users\<Name>\.stream-relay`. Die Anmeldung ist dort nicht verschlüsselt. Gib den Ordner deshalb nie weiter.
 
