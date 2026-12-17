@@ -4,6 +4,7 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { ROOT } from '../src/paths.mjs';
 import { clientId } from '../src/config.mjs';
+import { buildApp } from './build-app.mjs';
 
 const out = path.join(ROOT, 'release'), dir = path.join(out, 'StreamRelay'), zip = path.join(out, 'StreamRelay.zip');
 fs.rmSync(dir, { recursive: true, force: true });
@@ -13,6 +14,7 @@ for (const f of ['src', 'public', 'package.json', 'app-config.json', 'start.bat'
   fs.cpSync(path.join(ROOT, f), path.join(dir, f), { recursive: true });
 }
 fs.copyFileSync(process.execPath, path.join(dir, 'runtime', 'node.exe'));
+buildApp(dir);
 execFileSync(path.join(process.env.SystemRoot, 'System32', 'tar.exe'), ['-a', '-cf', zip, '-C', out, 'StreamRelay']);
 console.log(`Fertig: ${zip} (${Math.round(fs.statSync(zip).size / 1e6)} MB)`);
 const iscc = path.join(ROOT, 'tools', 'InnoSetup', 'ISCC.exe');

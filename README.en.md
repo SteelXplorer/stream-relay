@@ -10,9 +10,11 @@ Receives your phone's picture over SRT or RTMP and sends it to Twitch. If the ph
 
 Get the installer `StreamRelay-Setup.exe` from [Releases](../../releases/latest), for Windows 10 and 11. It is not signed, so Windows warns about an unknown app the first time.
 
-**With installer:** run `StreamRelay-Setup.exe`, then open “Stream Relay” from the Start menu. **Without installer:** unpack the ZIP and double-click `start.bat`. FFmpeg and MediaMTX are downloaded from GitHub the first time (about 230 MB). The dashboard then opens at <http://localhost:8787>. The program keeps running in the background, even when you close the browser. Starting it again reopens the dashboard.
+**With installer:** run `StreamRelay-Setup.exe`, then open “Stream Relay” from the Start menu. **Without installer:** unpack the ZIP and double-click `StreamRelay.exe`. FFmpeg and MediaMTX are downloaded from GitHub the first time (about 230 MB).
 
-To quit, click “Quit” at the top right of the dashboard. A running stream is ended cleanly. Messages are written to `C:\Users\<Name>\.stream-relay\stream-relay.log`.
+Stream Relay opens in its own window. If you close it, the stream keeps running. The icon at the bottom right next to the clock then shows whether you are live (green dot: phone picture, orange dot: clips). Click it to open the window again, right-click it to hide the camera or skip to the next clip. The dashboard also works in a browser at <http://localhost:8787>.
+
+To quit, click “Quit” at the top right of the window or right-click the icon. A running stream is ended cleanly. Messages are written to `C:\Users\<Name>\.stream-relay\stream-relay.log`.
 
 If Windows Firewall asks about **mediamtx**, allow access for private networks. Otherwise your phone cannot get through.
 
@@ -94,4 +96,4 @@ FFmpeg (GPL) and MediaMTX (MIT) are downloaded by each user directly from their 
 
 ## License
 
-Stream Relay is released under the [MIT License](LICENSE). The installer and ZIP also contain Node.js, see [licenses/nodejs.txt](licenses/nodejs.txt).
+Stream Relay is released under the [MIT License](LICENSE). The installer and ZIP also contain Node.js ([license](licenses/nodejs.txt)) and Microsoft’s WebView2 connector ([license](licenses/webview2.txt)).

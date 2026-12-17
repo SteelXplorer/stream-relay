@@ -59,13 +59,13 @@ Source: "..\release\StreamRelay\*"; DestDir: "{app}"; Flags: recursesubdirs igno
 Source: "app.ico"; DestDir: "{app}"; Flags: ignoreversion
 
 [Icons]
-Name: "{autoprograms}\Stream Relay"; Filename: "{app}\start.bat"; WorkingDir: "{app}"; IconFilename: "{app}\app.ico"
-Name: "{autodesktop}\Stream Relay"; Filename: "{app}\start.bat"; WorkingDir: "{app}"; IconFilename: "{app}\app.ico"; Tasks: desktopicon
+Name: "{autoprograms}\Stream Relay"; Filename: "{app}\StreamRelay.exe"; WorkingDir: "{app}"
+Name: "{autodesktop}\Stream Relay"; Filename: "{app}\StreamRelay.exe"; WorkingDir: "{app}"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\start.bat"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,Stream Relay}"; Flags: postinstall shellexec nowait skipifsilent
-; Update aus dem Programm heraus: unsichtbar wieder starten
-Filename: "{app}\runtime\node.exe"; Parameters: "scripts\launch.mjs --ohne-browser"; WorkingDir: "{app}"; Flags: runhidden nowait; Check: HasParam('/UPDATE')
+Filename: "{app}\StreamRelay.exe"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,Stream Relay}"; Flags: postinstall nowait skipifsilent
+; Update aus dem Programm heraus: Fenster wieder öffnen
+Filename: "{app}\StreamRelay.exe"; WorkingDir: "{app}"; Flags: nowait; Check: HasParam('/UPDATE')
 
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\bin"
@@ -80,6 +80,17 @@ begin
   Progress := CreateOutputProgressPage(CustomMessage('ToolsTitle'), CustomMessage('ToolsText'));
 end;
 
+{ Das Programmfenster beendet sich mit dem Hintergrundprogramm. Hängt es, wird es nach 8 Sekunden geschlossen. }
+procedure CloseWindow;
+var
+  Code: Integer;
+begin
+  if FileExists(ExpandConstant('{app}\StreamRelay.exe')) then
+    Exec(ExpandConstant('{sysnative}\WindowsPowerShell\v1.0\powershell.exe'),
+      '-NoProfile -NonInteractive -Command "$x=''' + ExpandConstant('{app}\StreamRelay.exe') + '''; $p=Get-Process StreamRelay -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $x }; if ($p) { $p | Wait-Process -Timeout 8 -ErrorAction SilentlyContinue; $p | Stop-Process -Force -ErrorAction SilentlyContinue }"',
+      '', SW_HIDE, ewWaitUntilTerminated, Code);
+end;
+
 { 0 = beendet oder lief nicht, 2 = es wird gerade gestreamt }
 function StopApp: Integer;
 var
@@ -89,6 +100,7 @@ begin
   if FileExists(ExpandConstant('{app}\scripts\stop.mjs')) then
     if Exec(ExpandConstant('{app}\runtime\node.exe'), 'scripts\stop.mjs', ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Code) then
       Result := Code;
+  if Result = 0 then CloseWindow;
 end;
 
 function PrepareToInstall(var NeedsRestart: Boolean): String;
@@ -172,6 +184,7 @@ begin
   DelTree(Dir + '\cache', True, True, True);
   DelTree(Dir + '\update', True, True, True);
   DelTree(Dir + '\pausenbild', True, True, True);
+  DelTree(Dir + '\fenster', True, True, True);
   DeleteFile(Dir + '\berichte.json');
   DeleteFile(Dir + '\twitch.json');
   DeleteFile(Dir + '\settings.json');

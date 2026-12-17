@@ -10,9 +10,11 @@ Empfängt das Bild deines Handys per SRT oder RTMP und sendet es an Twitch. Fäl
 
 Den Installer `StreamRelay-Setup.exe` gibt es unter [Releases](../../releases/latest), für Windows 10 und 11. Er ist nicht signiert. Windows warnt deshalb beim ersten Start vor einer unbekannten App.
 
-**Mit Installer:** `StreamRelay-Setup.exe` starten, danach „Stream Relay“ im Startmenü öffnen. **Ohne Installer:** ZIP entpacken und `start.bat` doppelklicken. Beim ersten Mal werden FFmpeg und MediaMTX von GitHub geladen (ca. 230 MB). Danach öffnet sich das Dashboard unter <http://localhost:8787>. Das Programm läuft danach unsichtbar im Hintergrund, auch wenn du den Browser schließt. Ein erneuter Start öffnet das Dashboard wieder.
+**Mit Installer:** `StreamRelay-Setup.exe` starten, danach „Stream Relay“ im Startmenü öffnen. **Ohne Installer:** ZIP entpacken und `StreamRelay.exe` doppelklicken. Beim ersten Mal werden FFmpeg und MediaMTX von GitHub geladen (ca. 230 MB).
 
-Zum Beenden oben rechts im Dashboard auf „Beenden“ klicken. Ein laufender Stream wird dabei sauber abgeschlossen. Meldungen stehen in `C:\Users\<Name>\.stream-relay\stream-relay.log`.
+Stream Relay öffnet sich als eigenes Fenster. Schließt du es, läuft der Stream weiter. Das Symbol unten rechts neben der Uhr zeigt dann, ob du live bist (grüner Punkt: Handybild, oranger Punkt: Clips). Ein Klick darauf öffnet das Fenster wieder, per Rechtsklick blendest du die Kamera aus oder springst zum nächsten Clip. Das Dashboard geht auch im Browser unter <http://localhost:8787>.
+
+Zum Beenden oben rechts im Fenster auf „Beenden“ klicken oder per Rechtsklick auf das Symbol. Ein laufender Stream wird dabei sauber abgeschlossen. Meldungen stehen in `C:\Users\<Name>\.stream-relay\stream-relay.log`.
 
 Fragt die Windows-Firewall nach **mediamtx**, erlaube den Zugriff für private Netzwerke. Sonst kommt das Handy nicht durch.
 
@@ -104,9 +106,10 @@ Den Zugriff auf dein Twitch-Konto kannst du jederzeit in den [Twitch-Einstellung
 | `src/record.mjs` | Aufnahme |
 | `src/en.mjs` | Englische Texte, der Schlüssel ist der deutsche Text |
 | `src/server.mjs`, `public/` | Dashboard (nur vom eigenen PC erreichbar) |
+| `app/StreamRelay.cs` | Programmfenster und Symbol neben der Uhr, gebaut mit `node scripts/build-app.mjs` |
 
 FFmpeg (GPL) und MediaMTX (MIT) werden bei jedem Nutzer direkt von den Herstellern geladen und liegen dem Paket nicht bei.
 
 ## Lizenz
 
-Stream Relay steht unter der [MIT-Lizenz](LICENSE). Im Installer und im ZIP steckt außerdem Node.js, dessen Lizenz liegt unter [licenses/nodejs.txt](licenses/nodejs.txt).
+Stream Relay steht unter der [MIT-Lizenz](LICENSE). Im Installer und im ZIP stecken außerdem Node.js ([Lizenz](licenses/nodejs.txt)) und das WebView2-Verbindungsstück von Microsoft ([Lizenz](licenses/webview2.txt)).

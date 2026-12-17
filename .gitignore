@@ -4,3 +4,5 @@ release/
 tools/
 node_modules/
 *.log
+/StreamRelay.exe
+/*.dll

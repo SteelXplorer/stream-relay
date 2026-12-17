@@ -1,7 +1,8 @@
 import fs from 'node:fs';
+import path from 'node:path';
 import os from 'node:os';
 import { spawn } from 'node:child_process';
-import { FFMPEG, FFPROBE, MEDIAMTX, OWN } from './paths.mjs';
+import { FFMPEG, FFPROBE, MEDIAMTX, OWN, ROOT } from './paths.mjs';
 import { about, clientId, newIngestKey, PORTS, setClientId, settings, updateSettings } from './config.mjs';
 import { detectEncoder, encoderName } from './encoder.mjs';
 import { encodeTag, FLV_HEADER, VIDEO } from './flv.mjs';
@@ -28,6 +29,12 @@ import dgram from 'node:dgram';
 
 const DASHBOARD = `http://localhost:${PORTS.dashboard}`;
 const openInShell = (target) => { if (!process.env.STREAM_RELAY_NO_OPEN) spawn('explorer.exe', [target], { detached: true, stdio: 'ignore' }).on('error', () => {}).unref(); };
+/** Eigenes Programmfenster, falls vorhanden, sonst der Browser. */
+const openDashboard = () => {
+  const exe = path.join(ROOT, 'StreamRelay.exe');
+  if (process.env.STREAM_RELAY_NO_OPEN) return;
+  if (fs.existsSync(exe)) spawn(exe, [], { detached: true, stdio: 'ignore' }).on('error', () => openInShell(DASHBOARD)).unref(); else openInShell(DASHBOARD);
+};
 
 if (![FFMPEG, FFPROBE, MEDIAMTX].every((f) => fs.existsSync(f))) {
   console.error(t`FFmpeg oder MediaMTX fehlt. Bitte start.bat benutzen oder "npm run setup" ausführen.`);
@@ -257,11 +264,11 @@ const server = createServer({ status, preview, live: (res, headers, forObs) => s
   },
 });
 server.on('error', (e) => {
-  if (e.code === 'EADDRINUSE') { console.log(t`Stream Relay läuft bereits: ${DASHBOARD}`); openInShell(DASHBOARD); setTimeout(() => process.exit(0), 500); } else throw e;
+  if (e.code === 'EADDRINUSE') { console.log(t`Stream Relay läuft bereits: ${DASHBOARD}`); openDashboard(); setTimeout(() => process.exit(0), 500); } else throw e;
 });
 server.listen(PORTS.dashboard, '127.0.0.1', async () => {
   log('info', t`Dashboard: ${DASHBOARD}`);
-  if (!process.env.STREAM_RELAY_NO_BROWSER) openInShell(DASHBOARD);
+  if (!process.env.STREAM_RELAY_NO_BROWSER) openDashboard();
   watchUpdates(() => settings.updateCheck);
   await detectEncoder();
   await library.prepareStandby().catch((e) => log('error', t`Pausenbild: ${e.message}`));

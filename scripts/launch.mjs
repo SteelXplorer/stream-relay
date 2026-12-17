@@ -13,7 +13,8 @@ const running = () => fetch(`${url}/api/status`, { signal: AbortSignal.timeout(1
 
 if (await running()) {
   console.log(t`Stream Relay läuft bereits, das Dashboard wird geöffnet.`);
-  if (!process.env.STREAM_RELAY_NO_OPEN) spawn('explorer.exe', [url], { detached: true, stdio: 'ignore' }).unref();
+  const exe = path.join(ROOT, 'StreamRelay.exe');
+  if (!process.env.STREAM_RELAY_NO_OPEN && !process.env.STREAM_RELAY_NO_BROWSER) spawn(fs.existsSync(exe) ? exe : 'explorer.exe', fs.existsSync(exe) ? [] : [url], { detached: true, stdio: 'ignore' }).unref();
 } else {
   console.log(t`Stream Relay startet ...`);
   const file = path.join(DATA, 'stream-relay.log');
