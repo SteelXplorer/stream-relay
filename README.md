@@ -45,7 +45,24 @@ Empfohlene Apps, beide kostenlos: **Moblin** (iPhone, Einrichtung per QR-Code) u
 - **Push-Nachrichten:** Über die kostenlose App [ntfy](https://ntfy.sh) meldet Stream Relay Ausfälle aufs Handy. Standardmäßig aus, einschaltbar unter „Handy“. An ntfy.sh geht nur der Text der Meldung.
 - **Clip-Rahmen:** Twitch-Clips laufen mit Titel, Name des Clippers und Datum. Abschaltbar unter „Clips“. Eigene Videos füllen immer das ganze Bild.
 - Ohne Clips läuft ein Pausenbild.
-- **Deine Daten:** Twitch-Anmeldung, Einstellungen und Clips liegen nur auf deinem PC unter `C:\Users\<Name>\.stream-relay`. Die Anmeldung ist dort nicht verschlüsselt. Gib den Ordner deshalb nie weiter.
+
+## Datenschutz
+
+**Der Ersteller bekommt keine Daten von dir.** Stream Relay hat keinen eigenen Server und sendet keine Nutzungsstatistik. Er sieht weder deinen Stream-Schlüssel noch deine Clips, dein Bild oder ob du das Programm benutzt.
+
+Twitch-Anmeldung, Einstellungen und Clips liegen nur auf deinem PC unter `C:\Users\<Name>\.stream-relay`. Die Anmeldung ist dort nicht verschlüsselt. Gib den Ordner deshalb nie weiter.
+
+Verbindungen ins Internet gibt es nur zu diesen Diensten:
+
+| Dienst | Wofür |
+|---|---|
+| Twitch | Anmeldung, Clips und dein Stream |
+| GitHub | FFmpeg und MediaMTX beim Einrichten laden |
+| ntfy.sh | Push-Nachrichten, nur wenn du sie einschaltest |
+| ipify.org | deine öffentliche IP-Adresse, nur wenn du auf „Adresse ermitteln“ klickst |
+| Eigene Adresse | dein Stream, nur wenn du sie als Ziel einträgst |
+
+Den Zugriff auf dein Twitch-Konto kannst du jederzeit in den [Twitch-Einstellungen unter „Verbindungen“](https://www.twitch.tv/settings/connections) entziehen.
 
 ## Für Entwickler
 
