@@ -2,6 +2,7 @@ import { spawn } from 'node:child_process';
 import { FFMPEG } from './paths.mjs';
 import { FLV_HEADER, encodeTag, isConfig, isKey, VIDEO, AUDIO } from './flv.mjs';
 import { log, redact } from './log.mjs';
+import { tr } from './i18n.mjs';
 
 /** Hält die Verbindung zum Ziel und baut sie bei Abbruch selbst wieder auf. */
 export class Output {
@@ -46,14 +47,14 @@ export class Output {
     p.stdout.on('data', (d) => {
       if (this.state === 'connecting' && this.#proc === p && /out_time_us=[1-9]/.test(d)) {
         this.state = 'live'; this.connectedAt = Date.now(); this.error = ''; this.#tries = 0;
-        log('ok', 'Verbindung zum Ziel steht, Stream läuft');
+        log('ok', tr`Verbindung zum Ziel steht, Stream läuft`);
       }
     });
     p.on('error', (e) => { err = e.message; });
     p.on('close', () => {
       if (this.#proc !== p) return;
       this.#proc = null;
-      this.#again(err.trim().split('\n').pop() || 'Verbindung wurde getrennt');
+      this.#again(err.trim().split('\n').pop() || tr`Verbindung wurde getrennt`);
     });
   }
   #retryIn(ms) {
@@ -64,7 +65,7 @@ export class Output {
   #again(msg) {
     this.error = redact(msg); this.reconnects++;
     const wait = Math.min(30, 2 ** Math.min(++this.#tries, 5));
-    log('error', `Ausgabe unterbrochen (${this.error}). Neuer Versuch in ${wait} s`);
+    log('error', tr`Ausgabe unterbrochen (${this.error}). Neuer Versuch in ${wait} s`);
     this.#retryIn(wait * 1000);
   }
   restart() {
@@ -102,8 +103,8 @@ export class Output {
     if (!isConfig(t)) this.#bytes += b.length;
     p.stdin.write(b);
     if (this.backlog > 10) {
-      log('error', 'Upload ist zu langsam: über 10 s Rückstau. Verbindung wird neu aufgebaut, bitte die Bitrate senken.');
-      this.error = 'Upload zu langsam, bitte Bitrate senken'; this.reconnects++;
+      log('error', tr`Upload ist zu langsam: über 10 s Rückstau. Verbindung wird neu aufgebaut, bitte die Bitrate senken.`);
+      this.error = tr`Upload zu langsam, bitte Bitrate senken`; this.reconnects++;
       this.#proc = null; p.kill();
       this.#retryIn(2000);
     }

@@ -9,7 +9,7 @@ const out = path.join(ROOT, 'release'), dir = path.join(out, 'StreamRelay'), zip
 fs.rmSync(dir, { recursive: true, force: true });
 fs.rmSync(zip, { force: true });
 fs.mkdirSync(path.join(dir, 'runtime'), { recursive: true });
-for (const f of ['src', 'public', 'package.json', 'app-config.json', 'start.bat', 'README.md', 'LICENSE', 'licenses', 'scripts/setup.mjs', 'scripts/launch.mjs', 'scripts/stop.mjs']) {
+for (const f of ['src', 'public', 'package.json', 'app-config.json', 'start.bat', 'README.md', 'README.en.md', 'LICENSE', 'licenses', 'scripts/setup.mjs', 'scripts/launch.mjs', 'scripts/stop.mjs']) {
   fs.cpSync(path.join(ROOT, f), path.join(dir, f), { recursive: true });
 }
 fs.copyFileSync(process.execPath, path.join(dir, 'runtime', 'node.exe'));

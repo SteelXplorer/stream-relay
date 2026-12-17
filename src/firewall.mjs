@@ -3,6 +3,7 @@ import path from 'node:path';
 import { MEDIAMTX } from './paths.mjs';
 import { PORTS } from './config.mjs';
 import { log } from './log.mjs';
+import { t } from './i18n.mjs';
 
 const POWERSHELL = path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
 const quote = (s) => `'${String(s).replaceAll("'", "''")}'`;
@@ -45,9 +46,9 @@ New-NetFirewallRule -DisplayName 'Stream Relay RTMP' -Group 'Stream Relay' -Dire
 export async function openFirewall() {
   try {
     await run(`$ErrorActionPreference='Stop';$p=Start-Process ${quote(POWERSHELL)} -Verb RunAs -WindowStyle Hidden -Wait -PassThru -ArgumentList '-NoProfile','-NonInteractive','-EncodedCommand','${encode(ruleScript())}';exit $p.ExitCode`, 180000);
-  } catch { throw new Error('Die Freigabe wurde nicht eingerichtet. Bitte die Windows-Abfrage mit „Ja“ bestätigen.'); }
+  } catch { throw new Error(t`Die Freigabe wurde nicht eingerichtet. Bitte die Windows-Abfrage mit „Ja“ bestätigen.`); }
   const state = await checkFirewall();
-  if (!state.ok) throw new Error('Windows hat die Freigabe nicht übernommen. Eventuell ist eine andere Firewall aktiv.');
-  log('ok', `Windows-Firewall: UDP ${PORTS.srt} und TCP ${PORTS.rtmp} für den Empfang freigegeben`);
+  if (!state.ok) throw new Error(t`Windows hat die Freigabe nicht übernommen. Eventuell ist eine andere Firewall aktiv.`);
+  log('ok', t`Windows-Firewall: UDP ${PORTS.srt} und TCP ${PORTS.rtmp} für den Empfang freigegeben`);
   return state;
 }

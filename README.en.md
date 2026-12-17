@@ -1,0 +1,97 @@
+# Stream Relay
+
+[Deutsche Version](README.md)
+
+A free project by [SteelXplorer](https://www.twitch.tv/steelxplorer).
+
+Receives your phone's picture over SRT or RTMP and sends it to Twitch. If the phone drops out, your Twitch clips or your own videos take over automatically. The connection to Twitch stays up, so the stream does not end.
+
+## Download and start
+
+Get the installer `StreamRelay-Setup.exe` from [Releases](../../releases/latest), for Windows 10 and 11. It is not signed, so Windows warns about an unknown app the first time.
+
+**With installer:** run `StreamRelay-Setup.exe`, then open “Stream Relay” from the Start menu. **Without installer:** unpack the ZIP and double-click `start.bat`. FFmpeg and MediaMTX are downloaded from GitHub the first time (about 230 MB). The dashboard then opens at <http://localhost:8787>. The program keeps running in the background, even when you close the browser. Starting it again reopens the dashboard.
+
+To quit, click “Quit” at the top right of the dashboard. A running stream is ended cleanly. Messages are written to `C:\Users\<Name>\.stream-relay\stream-relay.log`.
+
+If Windows Firewall asks about **mediamtx**, allow access for private networks. Otherwise your phone cannot get through.
+
+## Sign in to Twitch
+
+Click “Sign in with Twitch” and confirm the code. The program gets two permissions: read your stream key and manage clips. Twitch requires the second one for downloading clips; nothing is changed or deleted.
+
+If you want to change title and category from the dashboard or control the stream from chat, Stream Relay asks once for more permissions: edit channel, read chat and reply in chat. Without your consent everything stays as it is.
+
+## Set up your phone
+
+On first start an assistant guides you through Twitch sign-in, app, network and connection test. You can open it again in the dashboard under “Phone” with “Start assistant”. It shows the right IP address and can open Windows Firewall for you (Windows asks for administrator rights).
+
+Recommended apps, both free: **Moblin** (iPhone, set up by QR code) and **IRL Pro** (Android, import text by QR code). Any other app with a custom SRT or RTMP address works too; the settings are in the dashboard under “Phone”, “Connection details for other apps”.
+
+**On the same Wi-Fi** this works right away.
+
+**On mobile data** there are two ways. The assistant checks your connection and suggests the right one:
+
+- **Tailscale** (easy, always works): install it on PC and phone, sign in with the same account, done. Required if your connection has no IPv4 address of its own.
+- **Port forwarding in the router:** forward **8890 UDP** for SRT to the PC and enter your public address or a dynamic DNS name in the app.
+
+**No connection?** The “Test connection” step shows whether the phone reaches the PC at all and why it is rejected.
+
+## Control from chat
+
+Turn it on in the settings, then type in your own Twitch chat:
+
+| Command | Effect |
+|---|---|
+| `!clips` | hide the camera |
+| `!camera` | show the phone picture again |
+| `!skip` | next clip |
+| `!status` | check signal and picture |
+| `!live` | start the stream |
+| `!stop` | end the stream, type it twice to confirm |
+
+Only you and, if you allow it, your mods can do this. Replies come from your own account.
+
+## Good to know
+
+- **Test first:** with “Test mode” in the settings you send to Twitch without being live publicly. See the result at <https://inspector.twitch.tv>.
+- **Live preview:** the dashboard shows exactly what goes to Twitch, 1 to 2 seconds behind.
+- **Bitrate:** your upload should be at least 1.5 times as fast.
+- **Music in clips** can cause copyright claims on Twitch. Sort out such clips with “Don’t show”.
+- **Streaming through OBS:** choose “OBS (browser source)” as the destination and add `http://localhost:8787/obs` as a browser source in OBS, with “Control audio via OBS”. OBS must run on the same PC. With clips turned off, the source is transparent while the phone is not sending.
+- **Weak signal:** if the phone sends less than 500 kbit/s on average for 5 seconds, clips play until the signal is stable again. You can change the limit in the settings.
+- **Push messages:** the free app [ntfy](https://ntfy.sh) can tell you about dropouts. Off by default, see “Phone”. Only the message text goes to ntfy.sh.
+- **Break screen:** if no clip is ready, your Twitch profile picture is shown with “Be right back”. Under “Clips” you can change the text or use your own image.
+- **Recording:** on request every stream is saved as MP4 on your PC, exactly as it is sent. About 2.3 GB per hour at 5000 kbit/s.
+- **Report:** after every stream of at least a minute the dashboard shows length, dropouts and signal strength.
+- **Something not working?** “Create report” in the settings gives you everything needed for troubleshooting as text, without keys, names and addresses. Only you can send it.
+- **Updates:** the dashboard tells you about new versions. One click downloads, checks and runs the installer, never during a stream. If you use the ZIP, you get a link to the download page.
+- **Language:** English or German, following Windows. You can change it in the settings.
+
+## Privacy
+
+**The creator receives no data from you.** Stream Relay has no server of its own and sends no usage statistics. SteelXplorer sees neither your stream key nor your clips, your picture or whether you use the program.
+
+Twitch sign-in, settings, clips, reports and recordings are stored on your PC only: recordings in your Videos folder, everything else in `C:\Users\<Name>\.stream-relay`. The sign-in is not encrypted there, so never share that folder.
+
+Stream Relay connects to these services only:
+
+| Service | What for |
+|---|---|
+| Twitch | sign-in, profile picture, clips and your stream. Only if you allow it: title, category and chat |
+| GitHub | download FFmpeg and MediaMTX during setup, check for new versions (can be turned off) |
+| ntfy.sh | push messages, only if you turn them on |
+| ipify.org | your public IP address, only if you click “Find address” |
+| Your own address | your stream, only if you enter it as the destination |
+
+You can withdraw access to your Twitch account at any time in the [Twitch settings under “Connections”](https://www.twitch.tv/settings/connections).
+
+## For developers
+
+`npm test` checks receiving, switching and reconnecting with real streams, locally only. No npm packages are used. If you distribute your own variant, please put your own Twitch client ID in `app-config.json`. `npm run release` builds the ZIP and, with [Inno Setup](https://jrsoftware.org/isinfo.php) in `tools\InnoSetup`, the installer.
+
+FFmpeg (GPL) and MediaMTX (MIT) are downloaded by each user directly from their makers and are not part of the package.
+
+## License
+
+Stream Relay is released under the [MIT License](LICENSE). The installer and ZIP also contain Node.js, see [licenses/nodejs.txt](licenses/nodejs.txt).

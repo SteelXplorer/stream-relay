@@ -7,6 +7,7 @@ import { FFMPEG, FFPROBE } from './paths.mjs';
 import { settings } from './config.mjs';
 import { log } from './log.mjs';
 import { clipFrame } from './frame.mjs';
+import { t } from './i18n.mjs';
 
 const ENCODERS = {
   h264_nvenc: ['-preset', 'p4', '-rc', 'cbr', '-no-scenecut', '1', '-forced-idr', '1'],
@@ -62,8 +63,8 @@ export function runFfmpeg(args, { low = false, signal, cwd } = {}) {
 }
 export const probe = (file, options = []) => new Promise((ok, no) => {
   execFile(FFPROBE, ['-v', 'error', ...options, '-show_entries', 'stream=codec_type,width,height,color_space:format=duration', '-of', 'json', file], { windowsHide: true, timeout: 20000 }, (e, out) => {
-    if (e) return no(new Error('Datei ist kein lesbares Video'));
-    const j = JSON.parse(out), has = (t) => (j.streams || []).some((s) => s.codec_type === t), v = j.streams?.find((s) => s.codec_type === 'video');
+    if (e) return no(new Error(t`Datei ist kein lesbares Video`));
+    const j = JSON.parse(out), has = (type) => (j.streams || []).some((s) => s.codec_type === type), v = j.streams?.find((s) => s.codec_type === 'video');
     ok({ video: has('video'), audio: has('audio'), duration: Number(j.format?.duration) || 0, width: v?.width, height: v?.height, matrix: v?.color_space });
   });
 });
@@ -75,13 +76,13 @@ export async function detectEncoder() {
       encoder = name; break;
     } catch { /* nächsten Encoder versuchen */ }
   }
-  log('info', `Video-Encoder: ${encoderName()}`);
+  log('info', t`Video-Encoder: ${encoderName()}`);
 }
 
 /** Wandelt ein Video einmalig ins Sendeformat um; danach kostet das Abspielen kaum Rechenzeit. */
 export async function normalize(input, output, signal, info) {
   const p = await probe(input);
-  if (!p.video) throw new Error('Datei enthält kein Bild');
+  if (!p.video) throw new Error(t`Datei enthält kein Bild`);
   if (info) {
     const [w, h] = size(), dir = path.dirname(output), name = `${path.basename(output).replace(/\W/g, '_')}.ass`;
     const { ass, filter } = clipFrame({ ...info, width: p.width, height: p.height }, { w, h, fps: settings.fps, color: toBt709(p) }, name);
@@ -94,10 +95,24 @@ export async function normalize(input, output, signal, info) {
   }
   await runFfmpeg(['-y', '-i', input, ...SILENCE, '-map', '0:v:0', '-map', p.audio ? '0:a:0' : '1:a:0', '-shortest', ...outputArgs(toBt709(p)), output], { low: true, signal });
 }
-export async function makeStandby(output) {
-  const [w, h] = size();
-  const text = "drawtext=fontfile='C\\:/Windows/Fonts/segoeui.ttf':text='Gleich geht es weiter':fontcolor=0xF2EFE8:fontsize=h/14:x=(w-tw)/2:y=(h-th)/2,";
-  const go = (overlay) => runFfmpeg(['-y', '-f', 'lavfi', '-i', `color=0x14161c:s=${w}x${h}:r=${settings.fps}`, ...SILENCE,
-    '-map', '0:v', '-map', '1:a', '-t', '10', ...outputArgs(overlay), output]);
-  await go(text).catch(() => go(''));
+/** Pausenbild: eigenes Bild ganzflächig, sonst Text mit rundem Profilbild darüber, falls vorhanden. */
+export async function makeStandby(output, { image, avatar, text }) {
+  const [w, h] = size(), dir = path.dirname(output), name = path.basename(output).replace(/\W/g, '_'), txt = `${name}.txt`, png = path.join(dir, `${name}.png`);
+  const bg = ['-f', 'lavfi', '-i', `color=0x14161c:s=${w}x${h}:r=1:d=1,format=rgb24`], one = ['-frames:v', '1', '-update', '1', png];
+  const d = Math.round((h * 0.3) / 2) * 2, top = Math.round(h * 0.23);
+  // Der Text kommt aus einer Datei, damit Sonderzeichen keine Filterangaben sein können
+  const draw = (y) => `drawtext=fontfile='C\\:/Windows/Fonts/segoeui.ttf':textfile=${txt}:expansion=none:fontcolor=0xF2EFE8:fontsize=min(h/14\\,h/14*w*0.88/max(tw\\,1)):x=(w-tw)/2:y=${y}`;
+  const tries = [
+    image && ['-i', image, '-vf', `scale=${w}:${h}:force_original_aspect_ratio=decrease,pad=${w}:${h}:(ow-iw)/2:(oh-ih)/2:color=0x14161c,format=rgb24`, ...one],
+    avatar && [...bg, '-i', avatar, '-filter_complex', `[1:v]scale=${d}:${d}:force_original_aspect_ratio=increase:flags=lanczos,crop=${d}:${d},format=rgba,geq=r='r(X,Y)':g='g(X,Y)':b='b(X,Y)':a='alpha(X,Y)*clip(${d / 2}-hypot(X-${d / 2}+0.5,Y-${d / 2}+0.5)+0.5,0,1)'[a];[0:v][a]overlay=(W-w)/2:${top}:format=rgb,${draw(top + d + Math.round(h * 0.07))}`, ...one],
+    [...bg, '-vf', draw('(h-th)/2'), ...one],
+    [...bg, ...one],
+  ].filter(Boolean);
+  fs.writeFileSync(path.join(dir, txt), text);
+  try {
+    for (const [i, args] of tries.entries()) {
+      try { await runFfmpeg(['-y', ...args], { cwd: dir }); break; } catch (e) { if (i === tries.length - 1) throw e; log('warn', t`Pausenbild: ${e.message}`); }
+    }
+    await runFfmpeg(['-y', '-loop', '1', '-framerate', String(settings.fps), '-i', png, ...SILENCE, '-map', '0:v', '-map', '1:a', '-t', '10', ...outputArgs(toBt709({ matrix: 'bt709' })), output]);
+  } finally { for (const f of [path.join(dir, txt), png]) fs.rmSync(f, { force: true }); }
 }

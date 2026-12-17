@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-setup-'));
-process.env.STREAM_RELAY_DATA = dir;
+process.env.STREAM_RELAY_DATA = dir; process.env.STREAM_RELAY_LANG = 'de';
 const { qrMatrix, dataCodewords, layout, totalCodewords, MASKS } = await import('../src/qr.mjs');
 const { evaluate, ruleScript } = await import('../src/firewall.mjs');
 test.after(() => fs.rmSync(dir, { recursive: true, force: true }));

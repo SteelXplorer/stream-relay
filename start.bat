@@ -7,6 +7,7 @@ if exist "runtime\node.exe" set "NODE=%~dp0runtime\node.exe"
 "%NODE%" --version >nul 2>&1
 if errorlevel 1 (
   echo Node.js fehlt. Bitte von https://nodejs.org installieren und erneut starten.
+  echo Node.js is missing. Please install it from https://nodejs.org and start again.
   pause
   exit /b 1
 )

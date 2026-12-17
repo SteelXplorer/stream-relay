@@ -1,0 +1,88 @@
+// Steuerung über den eigenen Twitch-Chat. Hört nur auf den Streamer selbst und, wenn erlaubt, auf seine Mods.
+import { settings } from './config.mjs';
+import { log } from './log.mjs';
+import { t } from './i18n.mjs';
+
+const URL_WS = 'wss://eventsub.wss.twitch.tv/ws';
+const COMMANDS = { clips: 'clips', kamera: 'camera', camera: 'camera', cam: 'camera', weiter: 'skip', skip: 'skip', status: 'status', live: 'live', stop: 'stop' };
+
+/** Wertet eine Chat-Nachricht aus. null = kein Befehl oder keine Berechtigung. */
+export function readCommand(e, ownerId, mods) {
+  const m = /^!([a-z]{3,8})\s*$/i.exec(e?.message?.text ?? ''), cmd = m && Object.hasOwn(COMMANDS, m[1].toLowerCase()) && COMMANDS[m[1].toLowerCase()];
+  if (!cmd || e.broadcaster_user_id !== ownerId) return null;
+  // Gemeinsamer Chat: Mods eines anderen Kanals haben hier nichts zu sagen
+  if (e.source_broadcaster_user_id && e.source_broadcaster_user_id !== ownerId) return null;
+  const owner = e.chatter_user_id === ownerId, mod = (e.badges ?? []).some((b) => b.set_id === 'moderator' || b.set_id === 'lead_moderator');
+  return owner || (mods && mod) ? cmd : null;
+}
+
+export class Chat {
+  state = 'off'; error = '';
+  #ws = null; #watch = null; #retryAt = 0; #tries = 0; #seen = new Set(); #stopAsked = 0; #last = 0;
+
+  /** run(cmd) führt aus und liefert den Antworttext */
+  constructor({ twitch, run, socket = (url) => new WebSocket(url) }) { this.twitch = twitch; this.run = run; this.socket = socket; }
+  get status() { return { state: this.state, error: this.error }; }
+
+  /** Regelmäßig aufrufen: verbindet, trennt und verbindet neu, je nach Einstellung. */
+  check(now = Date.now()) {
+    const want = settings.chat && this.twitch.user && this.twitch.can('user:read:chat');
+    if (!want) { if (this.state !== 'off') this.#drop('off'); this.error = ''; this.#tries = 0; return; }
+    if (this.#ws) { if (now - this.#last > this.wait) this.#again(t`Verbindung zum Chat verloren`); return; }
+    if (now >= this.#retryAt) this.#connect(URL_WS);
+  }
+  #drop(state) { const ws = this.#ws; this.#ws = null; this.state = state; try { ws?.close(); } catch { /* schon zu */ } }
+  #again(message) {
+    this.#drop('connecting');
+    this.error = message; this.#retryAt = Date.now() + Math.min(120, 5 * 2 ** this.#tries++) * 1000;
+  }
+  #connect(url) {
+    const ws = this.socket(url), old = this.#ws, user = this.twitch.user;
+    this.#last = Date.now(); this.wait = 20e3;
+    if (!old) { this.#ws = ws; this.state = 'connecting'; }
+    ws.onmessage = async ({ data }) => {
+      let m; try { m = JSON.parse(data); } catch { return; }
+      const { message_type: type, message_id: id } = m.metadata ?? {};
+      if (type === 'session_welcome') {
+        this.wait = ((m.payload.session.keepalive_timeout_seconds || 10) + 10) * 1000; this.#last = Date.now();
+        // Umzug auf Wunsch von Twitch: Die Anmeldung zieht mit, die alte Verbindung darf erst jetzt zugehen
+        if (old) { if (this.#ws !== old) return ws.close(); this.#ws = ws; old.close(); return; }
+        try {
+          await this.twitch.api('eventsub/subscriptions', [], { type: 'channel.chat.message', version: '1', condition: { broadcaster_user_id: user.id, user_id: user.id }, transport: { method: 'websocket', session_id: m.payload.session.id } });
+          if (this.#ws !== ws) return;
+          if (this.state !== 'on') log('ok', t`Chat-Steuerung ist bereit`);
+          this.state = 'on'; this.error = ''; this.#tries = 0;
+        } catch (e) { if (this.#ws === ws) { this.#again(e.message); log('warn', t`Chat-Steuerung: ${e.message}`); } }
+        return;
+      }
+      if (this.#ws !== ws) return;
+      this.#last = Date.now();
+      if (type === 'session_reconnect') {
+        const next = m.payload.session.reconnect_url;
+        if (/^wss:\/\/[a-z0-9.-]+\.twitch\.tv[/:?]/i.test(next)) this.#connect(next);
+      } else if (type === 'revocation') this.#again(t`Twitch hat den Zugriff auf den Chat beendet`);
+      else if (type === 'notification' && !this.#seen.has(id)) {
+        this.#seen.add(id); if (this.#seen.size > 200) this.#seen.delete(this.#seen.values().next().value);
+        await this.#handle(m.payload.event, user);
+      }
+    };
+    ws.onclose = ws.onerror = () => { if (this.#ws === ws) this.#again(t`Verbindung zum Chat verloren`); };
+  }
+
+  async #handle(e, user) {
+    const cmd = readCommand(e, user.id, settings.chatMods);
+    if (!cmd) return;
+    let text;
+    if (cmd === 'stop' && Date.now() - this.#stopAsked > 30e3) {
+      this.#stopAsked = Date.now();
+      text = t`Stream wirklich beenden? Dann schreib innerhalb von 30 Sekunden noch einmal !stop.`;
+    } else {
+      this.#stopAsked = 0;
+      log('info', t`Chat-Befehl !${cmd} von ${e.chatter_user_name}`);
+      try { text = await this.run(cmd); } catch (x) { text = x.message; }
+    }
+    if (!text || !this.twitch.can('user:write:chat')) return;
+    await this.twitch.api('chat/messages', [], { broadcaster_id: user.id, sender_id: user.id, message: text.slice(0, 400), reply_parent_message_id: e.message_id })
+      .catch((x) => log('warn', t`Chat-Antwort nicht gesendet: ${x.message}`));
+  }
+}

@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { DATA, ROOT } from './paths.mjs';
+import { t } from './i18n.mjs';
 
 const FILE = path.join(DATA, 'settings.json');
 const APP_FILE = process.env.STREAM_RELAY_APP_CONFIG || path.join(ROOT, 'app-config.json');
@@ -36,6 +37,13 @@ const SCHEMA = {
   clips: [true, bool], // aus: Pausenbild, in OBS durchsichtig
   setupDone: [false, bool],
   updateCheck: [true, bool],
+  language: ['auto', oneOf('auto', 'de', 'en')],
+  chat: [false, bool],
+  chatMods: [true, bool],
+  record: [false, bool],
+  recordDir: ['', (v) => (typeof v === 'string' && (v === '' || (path.isAbsolute(v) && v.length < 200 && !/[\p{Cc}"<>|?*]/u.test(v))) ? v : undefined)], // '' = Videos\Stream Relay
+  standbyImage: ['profile', oneOf('profile', 'own', 'none')],
+  standbyText: ['', (v) => (typeof v === 'string' && v.length <= 80 && !/\p{Cc}/u.test(v) ? v.trim() : undefined)], // '' = Standardtext
   autoStart: [false, bool],
   autoStopMinutes: [0, int(0, 720)],
   testMode: [false, bool],
@@ -57,9 +65,9 @@ writeJson(FILE, settings);
 export function updateSettings(patch) {
   const next = {};
   for (const [k, v] of Object.entries(patch || {})) {
-    if (!Object.hasOwn(SCHEMA, k)) throw new Error(`Unbekannte Einstellung: ${k}`);
+    if (!Object.hasOwn(SCHEMA, k)) throw new Error(t`Unbekannte Einstellung: ${k}`);
     const ok = SCHEMA[k][1](v);
-    if (ok === undefined) throw new Error(`Ungültiger Wert für ${k}`);
+    if (ok === undefined) throw new Error(t`Ungültiger Wert für ${k}`);
     if (ok !== settings[k]) next[k] = ok;
   }
   Object.assign(settings, next);
@@ -78,7 +86,7 @@ export function about() {
 /** GitHub-Projekt, aus dem Updates kommen. Leer: keine Update-Suche. */
 export function repo() { const r = readJson(APP_FILE, {}).repo; return typeof r === 'string' && /^[\w-]{1,39}\/[\w-]{1,100}$/.test(r) ? r : ''; }
 export function setClientId(v) {
-  if (typeof v !== 'string' || !/^[a-z0-9]{20,40}$/.test(v)) throw new Error('Das sieht nicht nach einer Twitch-Client-ID aus.');
+  if (typeof v !== 'string' || !/^[a-z0-9]{20,40}$/.test(v)) throw new Error(t`Das sieht nicht nach einer Twitch-Client-ID aus.`);
   writeJson(APP_FILE, { ...readJson(APP_FILE, {}), twitchClientId: v });
 }
 

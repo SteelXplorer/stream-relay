@@ -62,6 +62,18 @@ button.go { padding: 11px 30px; font-size: 16px; font-weight: 600; } #go { backg
 .tools { margin-left: auto; }
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
+dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 24px 26px; width: min(560px, 92vw); max-height: 86vh; }
+dialog::backdrop { background: #0009; } dialog h2 { font-size: 20px; margin-bottom: 14px; }
+dialog form, .gap { display: grid; gap: 16px; } .end { justify-content: flex-end; margin-top: 18px; }
+textarea { width: 100%; height: 300px; font: 12.5px/1.5 var(--mono); color: inherit; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; resize: vertical; margin-top: 12px; }
+.picks { display: grid; gap: 2px; } .picks button { text-align: left; background: none; white-space: normal; padding: 7px 11px; } .picks button:hover { background: var(--raised); }
+.line { display: flex; justify-content: space-between; gap: 4px 20px; align-items: baseline; flex-wrap: wrap; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; }
+.line span { min-width: 0; overflow: hidden; text-overflow: ellipsis; } .line button { padding-block: 0; }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 0; } .facts dd { display: block; font-size: 19px; font-weight: 600; }
+.standby { width: 100%; aspect-ratio: 16/9; border-radius: 8px; display: block; background: #14161c; }
+.cmds { margin: 14px 0 0; grid-template-columns: auto 1fr; gap: 6px 18px; font-size: 14px; } .cmds dt { color: var(--text); font-family: var(--mono); } .cmds dd { color: var(--muted); display: block; }
+.sub { margin-top: 18px; display: grid; gap: 16px; }
+
 /* Signalweg: der Balken leuchtet bei dem, was gerade zu sehen ist */
 .path { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .node { border-top: 3px solid var(--line); padding-top: 12px; --c: var(--line); }
@@ -77,6 +89,7 @@ button.go { padding: 11px 30px; font-size: 16px; font-weight: 600; } #go { backg
 html { scrollbar-gutter: stable; }
 .stack { display: grid; gap: 16px; } .stack + .stack { margin-top: 16px; }
 .two { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 40px; align-items: start; }
+.side { display: grid; gap: 16px; }
 .lead { display: flex; justify-content: space-between; align-items: center; gap: 16px 24px; flex-wrap: wrap; }
 .seg { display: inline-flex; background: var(--raised); border-radius: 8px; padding: 3px; }
 .seg button { border: 0; background: none; padding: 5px 15px; border-radius: 6px; }
@@ -105,7 +118,7 @@ form.panel { display: grid; gap: 20px; }
 .switch input:checked { background: var(--phone); } .switch input:checked::after { left: 21px; }
 @media (prefers-reduced-motion: reduce) { .switch input, .switch input::after { transition: none; } }
 #volume { width: 90px; accent-color: var(--link); }
-input:not([type=checkbox], [type=range]), select { width: 100%; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; }
+input:not([type=checkbox], [type=range], [type=file]), select { width: 100%; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 8px 11px; }
 .log { list-style: none; margin: 14px 0 0; padding: 0; max-height: 340px; overflow: auto; font-size: 13.5px; }
 .log li { display: grid; grid-template-columns: 68px 1fr; gap: 10px; padding: 3px 0; overflow-wrap: anywhere; }
 .log .error span:last-child { color: var(--air); } .log .ok span:last-child { color: var(--phone); } .log .warn span:last-child { color: var(--clips); }
@@ -137,8 +150,8 @@ details:not(.panel) { margin: 12px 0; } summary { cursor: pointer; color: var(--
 .wizFoot { display: flex; justify-content: space-between; margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
 button.next { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; padding-inline: 22px; }
 @media (max-width: 860px) { .wiz, .split { grid-template-columns: minmax(0, 1fr); } .wiz { gap: 14px; } .split figure { max-width: 230px; } .wizBody { padding: 20px 18px; } }
-@media (max-width: 860px) { .two { grid-template-columns: minmax(0, 1fr); gap: 24px; } .two form { order: -1; } main, header { padding-inline: 16px; } }
-@media (max-width: 620px) { .tabs { order: 3; width: 100%; } .tabs a { flex: 1; text-align: center; padding-inline: 6px; } .fields, .fields.three, .path { grid-template-columns: minmax(0, 1fr); } #go, #login { width: 100%; } .tools { margin-left: 0; } #username { display: none; } }
+@media (max-width: 860px) { .two { grid-template-columns: minmax(0, 1fr); gap: 24px; } .two .side { order: -1; } main, header { padding-inline: 16px; } }
+@media (max-width: 620px) { .tabs { order: 3; width: 100%; } .tabs a { flex: 1; text-align: center; padding-inline: 6px; } .fields, .fields.three, .path { grid-template-columns: minmax(0, 1fr); } .facts { grid-template-columns: 1fr 1fr; } #go, #login { width: 100%; } .tools { margin-left: 0; } #username { display: none; } }
 </style>
 </head>
 <body>
@@ -299,6 +312,8 @@ button.next { background: var(--text); color: var(--bg); border-color: var(--tex
         <li class="node" id="nClips"><strong>Clips</strong><span class="state"></span><span class="num"></span></li>
         <li class="node" id="nOut"><strong>Ziel</strong><span class="state"></span><span class="num"></span></li>
       </ol>
+      <p class="line" id="chanLine" hidden><span id="chanText"></span><button id="chanEdit" class="plain">Titel ändern</button></p>
+      <p class="line" id="repLine" hidden><span id="repText" class="muted"></span><button id="repOpen" class="plain">Bericht ansehen</button></p>
     </div>
   </section>
 
@@ -309,6 +324,7 @@ button.next { background: var(--text); color: var(--bg); border-color: var(--tex
         <p class="muted" id="clipState"></p>
         <ul class="clips" id="clipList"></ul>
       </div>
+      <div class="side">
       <form class="panel" data-settings>
         <label class="switch"><input name="clips" type="checkbox"><span>Clips zeigen<small id="clipsHint"></small></span></label>
         <label class="switch"><input name="clipFrame" type="checkbox"><span>Titel und Clipper einblenden<small>Gilt für Clips von Twitch</small></span></label>
@@ -316,6 +332,14 @@ button.next { background: var(--text); color: var(--bg); border-color: var(--tex
         <label>Zeitraum<select name="clipDays" data-num><option value="0">Gesamte Zeit</option><option value="365">Letztes Jahr</option><option value="30">Letzte 30 Tage</option><option value="7">Letzte 7 Tage</option></select></label>
         <label>Anzahl von Twitch<input name="clipCount" type="number" min="1" max="100" data-num></label>
       </form>
+      <form class="panel" data-settings>
+        <div><h3>Pausenbild</h3><p class="muted">Läuft, wenn kein Clip bereit ist.</p></div>
+        <img id="standbyImg" class="standby" alt="Aktuelles Pausenbild">
+        <label>Bild<select name="standbyImage"><option value="profile">Twitch-Profilbild</option><option value="own">Eigenes Bild</option><option value="none">Nur Text</option></select></label>
+        <div id="standbyFile"><input id="standbyPick" type="file" accept="image/png,image/jpeg,image/webp" hidden><button type="button" id="standbyChoose">Bild auswählen</button></div>
+        <label id="standbyTextLabel">Text<input name="standbyText" maxlength="80" placeholder="Gleich geht es weiter" autocomplete="off"></label>
+      </form>
+      </div>
     </div>
   </section>
 
@@ -374,6 +398,29 @@ button.next { background: var(--text); color: var(--bg); border-color: var(--tex
           <p class="muted">OBS muss auf diesem PC laufen. Nur kurz vom PC weg? Schalte die Clips aus und lege die Quelle in OBS ganz nach oben. Dein Handybild liegt dann über deiner Szene, solange das Handy sendet.</p>
         </div>
       </div>
+      <div class="panel" data-out>
+        <label class="switch"><input name="record" type="checkbox"><span>Stream aufnehmen<small>Speichert jeden Stream als Video auf diesem PC, etwa <b id="recSize"></b> pro Stunde.</small></span></label>
+        <div id="recOn" class="sub" hidden>
+          <label>Ordner<input name="recordDir" autocomplete="off" spellcheck="false"></label>
+          <div class="row"><button type="button" id="recFolder">Ordner öffnen</button><span id="recState" class="muted"></span></div>
+        </div>
+      </div>
+      <div class="panel">
+        <label class="switch"><input name="chat" type="checkbox"><span>Steuerung über den Twitch-Chat<small>Schalte unterwegs um, indem du Befehle in deinen Chat schreibst.</small></span></label>
+        <div id="chatOn" class="sub" hidden>
+          <div id="chatAllow" class="lead" hidden><p class="muted">Dafür braucht Stream Relay bei Twitch ein zusätzliches Recht: Chat lesen und antworten.</p><button type="button" data-allow class="twitch">Bei Twitch erlauben</button></div>
+          <p id="chatState" class="muted"></p>
+          <label class="switch"><input name="chatMods" type="checkbox"><span>Mods dürfen auch steuern<small>Sonst hört Stream Relay nur auf dich.</small></span></label>
+          <dl class="cmds">
+            <dt>!clips</dt><dd>Kamera ausblenden</dd>
+            <dt>!kamera</dt><dd>Handybild wieder zeigen</dd>
+            <dt>!weiter</dt><dd>Nächster Clip</dd>
+            <dt>!status</dt><dd>Wie gut ist das Signal?</dd>
+            <dt>!live</dt><dd>Stream starten</dd>
+            <dt>!stop</dt><dd>Stream beenden, zur Sicherheit zweimal schreiben</dd>
+          </dl>
+        </div>
+      </div>
       <div class="panel">
         <h3>Bildqualität</h3>
         <div class="fields three">
@@ -405,6 +452,11 @@ button.next { background: var(--text); color: var(--bg); border-color: var(--tex
         </div>
         <label class="switch" style="margin-top:18px"><input id="updAuto" type="checkbox"><span>Automatisch nach Updates suchen<small>Fragt zweimal am Tag bei GitHub nach. Installiert wird erst, wenn du zustimmst.</small></span></label>
       </div>
+      <form class="panel" data-settings><label>Sprache / Language<select name="language"><option value="auto">Automatisch / Automatic</option><option value="de">Deutsch</option><option value="en">English</option></select></label></form>
+      <div class="panel lead">
+        <div><h3>Etwas klappt nicht?</h3><p class="muted">Der Problembericht hilft bei der Fehlersuche. Schlüssel, Namen und Adressen werden entfernt.</p></div>
+        <button id="probOpen">Bericht erstellen</button>
+      </div>
       <details class="panel"><summary>Protokoll</summary><ul class="log" id="log"></ul></details>
     </div>
   </section>
@@ -414,27 +466,48 @@ button.next { background: var(--text); color: var(--bg); border-color: var(--tex
   <p class="muted">Stream Relay ist ein kostenloses Projekt von <a id="authorLink" target="_blank" rel="noreferrer"></a>. Schau gern auf Twitch vorbei.</p>
   <a id="donate" class="donate" target="_blank" rel="noreferrer" hidden>Projekt unterstützen</a>
 </footer>
+<dialog id="chanDlg" aria-labelledby="chanHead">
+  <h2 id="chanHead">Titel und Kategorie</h2>
+  <div id="chanAllow" class="gap"><p>Dafür braucht Stream Relay bei Twitch ein zusätzliches Recht. Du bestätigst es wie bei der Anmeldung mit einem Code.</p><div class="row end"><button data-close>Abbrechen</button><button data-allow class="twitch">Bei Twitch erlauben</button></div></div>
+  <form id="chanForm">
+    <label>Titel<input id="chanTitle" maxlength="140" required autocomplete="off"></label>
+    <label>Kategorie<input id="chanGame" autocomplete="off" placeholder="Zum Beispiel IRL" aria-describedby="chanPicks"></label>
+    <div id="chanPicks" class="picks"></div>
+    <div class="row end"><button type="button" data-close>Abbrechen</button><button class="next">Speichern</button></div>
+  </form>
+</dialog>
+<dialog id="repDlg" aria-labelledby="repHead"><h2 id="repHead"></h2><dl class="facts" id="repFacts"></dl><div id="repOut"></div><div class="row end"><button data-close>Schließen</button></div></dialog>
+<dialog id="probDlg" aria-labelledby="probHead">
+  <h2 id="probHead">Problembericht</h2>
+  <p>Lies kurz drüber, bevor du ihn verschickst. Er enthält Einstellungen und Protokoll. Verschickt wird nichts von selbst.</p>
+  <textarea id="probText" readonly aria-label="Problembericht"></textarea>
+  <p class="muted" style="margin-top:10px">Auf GitHub kann jeder mitlesen. Füge den Bericht dort ein und beschreibe, was passiert ist.</p>
+  <div class="row end"><button data-close>Schließen</button><a id="probLink" class="btn" target="_blank" rel="noreferrer">Auf GitHub melden</a><button id="probCopy" class="next">Kopieren</button></div>
+</dialog>
 <div id="toast" role="alert" hidden></div>
 
 <script>
 const $ = (id) => document.getElementById(id);
+// Deutscher Text ist der Schlüssel, DICT kommt übersetzt vom Programm
+const t = (parts, ...v) => { const k = parts.reduce((a, x, i) => `${a}{${i - 1}}${x}`); return (DICT[k] ?? k).replace(/\{(\d+)\}/g, (_, i) => v[i]); };
+const num = (n, d = 1) => n.toLocaleString(LOCALE, { minimumFractionDigits: d, maximumFractionDigits: d });
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 let S = null, proto = localStorage.proto || 'srt', revealed = false, confirmStop = 0, editClient = false, confirmQuit = 0, ended = false, shotUrl = null;
 const seen = {};
 const changed = (k, v) => { const j = JSON.stringify(v); if (seen[k] === j) return false; seen[k] = j; return true; };
 
 let toastTimer;
-function toast(t) { $('toast').textContent = t; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 6000); }
+function toast(text) { $('toast').textContent = text; $('toast').hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { $('toast').hidden = true; }, 6000); }
 async function act(name, data = {}) {
   try {
     const r = await fetch('/api/' + name, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
     const j = await r.json();
     if (!r.ok) throw new Error(j.error);
     render(j); return true;
-  } catch (e) { toast(e instanceof TypeError ? 'Stream Relay antwortet nicht.' : e.message); return false; }
+  } catch (e) { toast(e instanceof TypeError ? t`Stream Relay antwortet nicht.` : e.message); return false; }
 }
 const span = (ms) => { const s = Math.max(0, Math.floor(ms / 1000)), p = (n) => String(n).padStart(2, '0'); return `${Math.floor(s / 3600)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`; };
-const mbit = (k) => `${(k / 1000).toFixed(1).replace('.', ',')} Mbit/s`;
+const mbit = (k) => t`${num(k / 1000)} Mbit/s`;
 
 function node(id, { on, color, title, state, nums, alert }) {
   const n = $(id);
@@ -448,80 +521,81 @@ function node(id, { on, color, title, state, nums, alert }) {
 function render(s) {
   if (ended) return;
   const first = !S;
-  if (!first && S.version !== s.version) return location.reload();
+  if (!first && (S.version !== s.version || S.lang !== s.lang)) return location.reload();
   S = s; $('offline').hidden = true; renderUpdate(s);
   if (first && !s.settings.setupDone && s.output.state === 'off') return openWizard(0);
-  $('quit').textContent = confirmQuit < Date.now() ? 'Beenden' : s.output.state !== 'off' ? 'Stream läuft! Wirklich beenden?' : 'Wirklich beenden?';
-  const { output: o, source: src, phone: p, twitch: t, clips: c, settings: cfg } = s;
+  $('quit').textContent = confirmQuit < Date.now() ? t`Beenden` : s.output.state !== 'off' ? t`Stream läuft! Wirklich beenden?` : t`Wirklich beenden?`;
+  const { output: o, source: src, phone: p, twitch: tw, clips: c, settings: cfg } = s;
   const live = o.state === 'live', running = o.state !== 'off', cam = src.active === 'live';
   const test = cfg.target === 'twitch' && cfg.testMode;
 
-  $('headline').textContent = live ? `${test ? 'Testübertragung' : 'Auf Sendung'} seit ${span(s.now - o.connectedAt)}` : running ? 'Verbindung wird aufgebaut' : 'Nicht auf Sendung';
+  $('headline').textContent = live ? t`${test ? t`Testübertragung` : t`Auf Sendung`} seit ${span(s.now - o.connectedAt)}` : running ? t`Verbindung wird aufgebaut` : t`Nicht auf Sendung`;
   $('headline').className = live ? 'air' : 'muted';
   document.title = live ? '● Stream Relay' : 'Stream Relay';
 
-  $('username').textContent = t.user?.name || '';
-  $('avatar').hidden = !t.user?.avatar; if (t.user?.avatar && $('avatar').src !== t.user.avatar) $('avatar').src = t.user.avatar;
-  $('login2').hidden = !!t.user || !t.configured || !!t.pending; $('logout').hidden = !t.user;
-  $('account').textContent = t.user ? `Angemeldet als ${t.user.name}` : t.error || 'Nicht angemeldet';
-  $('setup').hidden = t.configured && !editClient; $('editClient').hidden = !!t.user || !t.configured || !!t.pending;
-  $('device').hidden = !t.pending;
-  if (t.pending) { $('deviceCode').textContent = t.pending.code; $('deviceLink').href = t.pending.uri; }
+  $('username').textContent = tw.user?.name || '';
+  $('avatar').hidden = !tw.user?.avatar; if (tw.user?.avatar && $('avatar').src !== tw.user.avatar) $('avatar').src = tw.user.avatar;
+  $('login2').hidden = !!tw.user || !tw.configured || !!tw.pending; $('logout').hidden = !tw.user;
+  $('account').textContent = tw.user ? t`Angemeldet als ${tw.user.name}` : tw.error || t`Nicht angemeldet`;
+  $('setup').hidden = tw.configured && !editClient; $('editClient').hidden = !!tw.user || !tw.configured || !!tw.pending;
+  $('device').hidden = !tw.pending;
+  if (tw.pending) { $('deviceCode').textContent = tw.pending.code; $('deviceLink').href = tw.pending.uri; }
 
   $('screen').classList.toggle('air', live);
   $('skip').disabled = cam || !cfg.clips || c.list.filter((x) => x.ready && !x.excluded).length < 2;
   $('skip').hidden = cam; $('mode').hidden = !p.connected && src.mode !== 'clips';
-  $('mode').textContent = src.mode === 'clips' ? 'Handy wieder zulassen' : 'Kamera ausblenden';
+  $('mode').textContent = src.mode === 'clips' ? t`Handy wieder zulassen` : t`Kamera ausblenden`;
 
   $('phoneSetup').hidden = p.connected;
   node('nPhone', {
     on: p.connected, color: p.connected ? 'var(--phone)' : 'var(--line)', alert: !p.connected && (p.serverError || p.rejected),
-    state: p.serverError && !p.connected ? p.serverError : !p.connected ? (p.rejected ? `Abgewiesen: ${p.rejected.text}` : 'Wartet auf Signal') : src.mode === 'clips' ? 'Verbunden, aber ausgeblendet' : cam ? 'Ist im Bild' : p.weak ? 'Signal zu schwach' : p.healthy ? 'Verbunden, wird gleich eingeblendet' : 'Verbunden, aber ohne Bild',
-    nums: p.connected ? [p.protocol, mbit(p.kbps), p.rtt != null && `${p.rtt} ms`, p.loss != null && `${String(p.loss).replace('.', ',')} % Verlust`].filter(Boolean).join('  ') : '',
+    state: p.serverError && !p.connected ? p.serverError : !p.connected ? (p.rejected ? t`Abgewiesen: ${p.rejected.text}` : t`Wartet auf Signal`) : src.mode === 'clips' ? t`Verbunden, aber ausgeblendet` : cam ? t`Ist im Bild` : p.weak ? t`Signal zu schwach` : p.healthy ? t`Verbunden, wird gleich eingeblendet` : t`Verbunden, aber ohne Bild`,
+    nums: p.connected ? [p.protocol, mbit(p.kbps), p.rtt != null && `${p.rtt} ms`, p.loss != null && t`${num(p.loss, p.loss % 1 ? 1 : 0)} % Verlust`].filter(Boolean).join('  ') : '',
   });
   const ready = c.list.filter((x) => x.ready && !x.excluded).length;
   node('nClips', {
     on: !cam, color: 'var(--clips)',
-    state: !cfg.clips ? (cfg.target === 'obs' ? 'Aus, OBS zeigt deine Szene' : cam ? 'Aus, sonst erscheint das Pausenbild' : 'Aus, Pausenbild ist im Bild') : cam ? 'Springen ein, wenn das Handy ausfällt' : ready ? 'Sind im Bild' : 'Pausenbild ist im Bild',
+    state: !cfg.clips ? (cfg.target === 'obs' ? t`Aus, OBS zeigt deine Szene` : cam ? t`Aus, sonst erscheint das Pausenbild` : t`Aus, Pausenbild ist im Bild`) : cam ? t`Springen ein, wenn das Handy ausfällt` : ready ? t`Sind im Bild` : t`Pausenbild ist im Bild`,
     nums: cam || !cfg.clips ? '' : src.item && !src.item.standby && src.item.id !== 'standby' ? src.item.title : c.busy,
   });
   const toObs = cfg.target === 'obs';
-  if (toObs) node('nOut', { on: s.obs.viewers > 0, color: s.obs.viewers ? 'var(--air)' : 'var(--line)', title: 'OBS', alert: false, state: s.obs.viewers ? 'OBS zeigt das Bild' : 'Wartet auf die Browserquelle', nums: '' });
+  if (toObs) node('nOut', { on: s.obs.viewers > 0, color: s.obs.viewers ? 'var(--air)' : 'var(--line)', title: 'OBS', alert: false, state: s.obs.viewers ? t`OBS zeigt das Bild` : t`Wartet auf die Browserquelle`, nums: '' });
   else node('nOut', {
-    on: live, color: live ? 'var(--air)' : 'var(--line)', title: cfg.target === 'twitch' ? 'Twitch' : 'Eigenes Ziel', alert: !!o.error,
-    state: o.error || (live ? (test ? 'Test läuft, nicht öffentlich' : 'Stream läuft') : running ? 'Verbindet' : 'Aus'),
-    nums: live ? [mbit(o.kbps), t.live && cfg.target === 'twitch' && `${t.live.viewers} Zuschauer`, o.backlog > 1 && `${o.backlog} s Rückstau`, o.reconnects && `${o.reconnects}× neu verbunden`].filter(Boolean).join('  ') : '',
+    on: live, color: live ? 'var(--air)' : 'var(--line)', title: cfg.target === 'twitch' ? 'Twitch' : t`Eigenes Ziel`, alert: !!o.error,
+    state: o.error || (live ? (test ? t`Test läuft, nicht öffentlich` : t`Stream läuft`) : running ? t`Verbindet` : t`Aus`),
+    nums: live ? [mbit(o.kbps), tw.live && cfg.target === 'twitch' && t`${tw.live.viewers} Zuschauer`, o.backlog > 1 && t`${o.backlog} s Rückstau`, o.reconnects && t`${o.reconnects}× neu verbunden`, s.record.active && t`Aufnahme läuft`].filter(Boolean).join('  ') : '',
   });
 
   $('obsHelp').hidden = !toObs; $('obsSetup').hidden = !toObs || s.obs.viewers > 0; $('testLabel').hidden = cfg.target !== 'twitch';
   for (const e of document.querySelectorAll('[data-out]')) e.hidden = toObs;
   if (toObs && changed('obs', [s.obs.url, cfg.height, cfg.fps])) {
-    fill('obsUrl', [['Adresse für OBS', s.obs.url]]);
-    $('obsSize').textContent = `Breite ${cfg.height === 1080 ? 1920 : 1280}, Höhe ${cfg.height}. Setze bei „Benutzerdefinierte Bildrate“ ${cfg.fps} ein.`;
+    fill('obsUrl', [[t`Adresse für OBS`, s.obs.url]]);
+    $('obsSize').textContent = t`Breite ${cfg.height === 1080 ? 1920 : 1280}, Höhe ${cfg.height}. Setze bei „Benutzerdefinierte Bildrate“ ${cfg.fps} ein.`;
   }
-  const go = $('go'), blocked = !running && cfg.target === 'twitch' && !t.user;
+  const go = $('go'), blocked = !running && cfg.target === 'twitch' && !tw.user;
   if (!running) confirmStop = 0;
-  go.textContent = running ? (confirmStop > Date.now() ? 'Wirklich beenden?' : 'Stream beenden') : test ? 'Test starten' : 'Live gehen';
+  go.textContent = running ? (confirmStop > Date.now() ? t`Wirklich beenden?` : t`Stream beenden`) : test ? t`Test starten` : t`Live gehen`;
   go.classList.toggle('stop', running); go.disabled = blocked;
-  $('login').hidden = !blocked || !t.configured || !!t.pending; go.hidden = toObs || blocked;
-  $('goHint').textContent = toObs ? (s.obs.viewers ? 'Live gehst du in OBS.' : '') : blocked ? t.error || '' : test && !running ? 'Testmodus ist an, niemand sieht den Stream.' : '';
+  $('login').hidden = !blocked || !tw.configured || !!tw.pending; go.hidden = toObs || blocked;
+  $('goHint').textContent = toObs ? (s.obs.viewers ? t`Live gehst du in OBS.` : '') : blocked ? tw.error || '' : test && !running ? t`Testmodus ist an, niemand sieht den Stream.` : '';
 
   const a = s.about;
   $('about').hidden = $('byline').hidden = !a.author || !a.url;
   if (changed('about', a) && a.author && a.url) {
-    $('byline').textContent = `von ${a.author}`; $('authorLink').textContent = a.author;
+    $('byline').textContent = t`von ${a.author}`; $('authorLink').textContent = a.author;
     $('byline').href = $('authorLink').href = a.url;
     $('donate').hidden = !a.donate; if (a.donate) $('donate').href = a.donate;
   }
+  renderExtras(s);
   renderConnect(s.connect);
   renderWizard(s);
-  $('clipsHint').textContent = cfg.clips ? 'Laufen, solange das Handy nicht sendet' : toObs ? 'Aus: Die Quelle in OBS ist dann durchsichtig' : 'Aus: Stattdessen erscheint das Pausenbild';
-  $('clipState').textContent = c.busy || c.error || (c.list.length ? `${c.list.length} in der Rotation, zufällige Reihenfolge` : 'Noch keine Videos. Melde dich bei Twitch an oder lege eigene Videos ab und klicke auf „Neu laden“.');
+  $('clipsHint').textContent = cfg.clips ? t`Laufen, solange das Handy nicht sendet` : toObs ? t`Aus: Die Quelle in OBS ist dann durchsichtig` : t`Aus: Stattdessen erscheint das Pausenbild`;
+  $('clipState').textContent = c.busy || c.error || (c.list.length ? t`${c.list.length} in der Rotation, zufällige Reihenfolge` : t`Noch keine Videos. Melde dich bei Twitch an oder lege eigene Videos ab und klicke auf „Neu laden“.`);
   if (changed('clips', [c.list, src.item?.id])) {
     $('clipList').replaceChildren(...c.list.map((x) => {
       const li = el('li', null, x.excluded ? 'out' : src.item?.id === x.id ? 'now' : ''), d = el('div');
-      d.append(el('b', x.title), el('small', x.error || (!x.ready ? 'Wird vorbereitet' : x.kind === 'own' ? 'Eigenes Video' : `${Math.round(x.duration)} s, ${x.views.toLocaleString('de-DE')} Aufrufe`)));
-      const b = el('button', x.excluded ? 'Wieder zeigen' : 'Nicht zeigen', 'plain');
+      d.append(el('b', x.title), el('small', x.error || (!x.ready ? t`Wird vorbereitet` : x.kind === 'own' ? t`Eigenes Video` : t`${Math.round(x.duration)} s, ${x.views.toLocaleString(LOCALE)} Aufrufe`)));
+      const b = el('button', x.excluded ? t`Wieder zeigen` : t`Nicht zeigen`, 'plain');
       b.onclick = () => act('clips/exclude', { id: x.id, excluded: !x.excluded });
       li.append(d, b); return li;
     }));
@@ -529,9 +603,45 @@ function render(s) {
   for (const f of FIELDS) if (f !== document.activeElement) show(f);
   $('customLabel').hidden = cfg.target !== 'custom';
   $('push').checked = cfg.push; $('pushOn').hidden = !cfg.push;
-  if (cfg.push && changed('push', cfg.pushTopic)) { $('pushQr').src = '/api/qr.svg?kind=push'; fill('pushTopic', [['Thema', cfg.pushTopic]]); }
-  $('encoder').textContent = `Umgewandelt wird mit ${s.encoder}.`;
-  if (changed('log', s.log[0]?.id)) $('log').replaceChildren(...s.log.map((l) => { const li = el('li', null, l.level); li.append(el('span', new Date(l.time).toLocaleTimeString('de-DE'), 'num muted'), el('span', l.msg)); return li; }));
+  if (cfg.push && changed('push', cfg.pushTopic)) { $('pushQr').src = '/api/qr.svg?kind=push'; fill('pushTopic', [[t`Thema`, cfg.pushTopic]]); }
+  $('encoder').textContent = t`Umgewandelt wird mit ${s.encoder}.`;
+  if (changed('log', s.log[0]?.id)) $('log').replaceChildren(...s.log.map((l) => { const li = el('li', null, l.level); li.append(el('span', new Date(l.time).toLocaleTimeString(LOCALE), 'num muted'), el('span', l.msg)); return li; }));
+}
+
+const when = (ms) => { const m = Math.max(1, Math.round(ms / 60000)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`; };
+function renderExtras(s) {
+  const { twitch: tw, settings: cfg, record: rec, chat, report: r } = s, off = s.output.state === 'off', onTwitch = cfg.target !== 'custom' && !!tw.user;
+  $('chanLine').hidden = !onTwitch || !tw.channel;
+  if (tw.channel) $('chanText').textContent = [tw.channel.title || t`Noch kein Titel`, tw.channel.game].filter(Boolean).join(' · ');
+  $('repLine').hidden = !r || !off || cfg.target === 'obs';
+  if (r) $('repText').textContent = t`Letzter Stream: ${when(r.end - r.start)}, ${share(r)} % Handybild`;
+  // Aufnahme
+  $('recSize').textContent = `${num(cfg.bitrate * 0.00045 + 0.07)} GB`; $('recOn').hidden = !cfg.record;
+  document.querySelector('[name=recordDir]').placeholder = rec.defaultDir;
+  $('recState').textContent = rec.error || (rec.active ? t`Nimmt auf seit ${span(s.now - rec.since)}` : rec.converting ? t`Wird in MP4 umgewandelt` : ''); $('recState').className = rec.error ? 'alert' : 'muted';
+  // Chat
+  $('chatOn').hidden = !cfg.chat; $('chatAllow').hidden = !tw.user || tw.canChat || !!tw.pending;
+  $('chatState').textContent = !tw.user ? t`Melde dich zuerst bei Twitch an.` : tw.pending ? t`Bestätige den Code oben auf der Seite.` : !tw.canChat ? '' : chat.state === 'on' ? t`Verbunden, Befehle werden gelesen.` : chat.error || t`Verbindung wird aufgebaut`;
+  $('chatState').className = chat.state === 'on' ? 'good' : 'muted'; $('chatState').hidden = !$('chatState').textContent;
+  // Pausenbild
+  $('standbyFile').hidden = cfg.standbyImage !== 'own'; $('standbyTextLabel').hidden = cfg.standbyImage === 'own' && !!s.standby.own;
+  if (changed('standby', s.standby.version) && s.standby.version) $('standbyImg').src = `/api/standby.jpg?v=${s.standby.version}`;
+  $('chanAllow').hidden = tw.canTitle; $('chanForm').hidden = !tw.canTitle;
+}
+const share = (r) => Math.round((r.phoneMs / Math.max(1, r.end - r.start)) * 100);
+function showReport(r) {
+  $('repHead').textContent = t`Stream vom ${new Date(r.start).toLocaleDateString(LOCALE, { day: 'numeric', month: 'long' })}, ${new Date(r.start).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' })}`;
+  const facts = [[t`Dauer`, when(r.end - r.start)], [t`Handybild`, `${share(r)} %`], [t`Ausfälle`, String(r.outages.length)], [t`Signal im Schnitt`, r.kbps ? mbit(r.kbps) : '-'], [t`Schwächster Moment`, r.kbps ? mbit(r.minKbps) : '-'], [t`Meiste Zuschauer`, r.test ? '-' : String(r.peak)]];
+  $('repFacts').replaceChildren(...facts.map(([k, v]) => { const d = el('div'); d.append(el('dt', k), el('dd', v)); return d; }));
+  const list = el('ul', null, 'log');
+  for (const o of r.outages) {
+    const sec = Math.max(1, Math.round(o.ms / 1000)), li = el('li');
+    li.append(el('span', new Date(o.at).toLocaleTimeString(LOCALE), 'num muted'), el('span', `${o.why === 'weak' ? t`Signal zu schwach` : t`Kein Signal vom Handy`}, ${sec < 90 ? `${sec} s` : when(o.ms)}`)); list.append(li);
+  }
+  const note = r.reconnects ? t`Die Verbindung zum Ziel wurde ${r.reconnects}× neu aufgebaut.` : '';
+  $('repOut').replaceChildren(...(r.outages.length ? [list] : [el('p', t`Das Handybild lief ohne Ausfall.`, 'good')]), ...(note ? [el('p', note, 'muted')] : []));
+  $('repOut').style.marginTop = '20px';
+  $('repDlg').showModal();
 }
 
 let updatingSince = 0;
@@ -541,18 +651,18 @@ function renderUpdate(s) {
   $('updating').hidden = u.state !== 'installing';
   // Während des Streams stört kein Hinweis. „Später“ gilt, bis die nächste Version erscheint
   $('update').hidden = !u.version || !off || wiz !== null || u.state === 'installing' || (!busy && !u.error && localStorage.updateLater === u.version);
-  $('updTitle').textContent = u.state === 'loading' ? `Version ${u.version} wird geladen: ${u.percent} %` : `Version ${u.version} ist da`;
-  $('updText').textContent = u.error || (u.state === 'loading' ? 'Danach startet Stream Relay von selbst neu.' : u.auto ? 'Einstellungen und Anmeldung bleiben erhalten.' : 'Lade sie von der Download-Seite. Einstellungen und Anmeldung bleiben erhalten.');
+  $('updTitle').textContent = u.state === 'loading' ? t`Version ${u.version} wird geladen: ${u.percent} %` : t`Version ${u.version} ist da`;
+  $('updText').textContent = u.error || (u.state === 'loading' ? t`Danach startet Stream Relay von selbst neu.` : u.auto ? t`Einstellungen und Anmeldung bleiben erhalten.` : t`Lade sie von der Download-Seite. Einstellungen und Anmeldung bleiben erhalten.`);
   $('updText').className = u.error ? 'alert' : 'muted';
   $('updGo').hidden = !u.auto || busy; $('updLater').hidden = busy; $('updGo2').hidden = !u.version || !u.auto || busy || !off;
-  for (const a of document.querySelectorAll('.updPage')) { a.hidden = !u.page; if (u.page) a.href = u.page; a.textContent = u.auto ? 'Was ist neu?' : 'Zur Download-Seite'; }
+  for (const a of document.querySelectorAll('.updPage')) { a.hidden = !u.page; if (u.page) a.href = u.page; a.textContent = u.auto ? t`Was ist neu?` : t`Zur Download-Seite`; }
   $('verNow').textContent = s.version; $('updCheck').hidden = busy || !!u.version || !u.page; $('updCheck').disabled = u.state === 'checking';
-  $('verState').textContent = u.state === 'loading' ? `Version ${u.version} wird geladen: ${u.percent} %` : u.version ? `Version ${u.version} ist da.${off ? '' : ' Aktualisieren geht, sobald der Stream beendet ist.'}` : u.state === 'checking' ? 'Wird geprüft' : u.error || (u.checkedAt ? 'Du hast die neueste Version.' : '');
+  $('verState').textContent = u.state === 'loading' ? t`Version ${u.version} wird geladen: ${u.percent} %` : u.version ? t`Version ${u.version} ist da.${off ? '' : t` Aktualisieren geht, sobald der Stream beendet ist.`}` : u.state === 'checking' ? t`Wird geprüft` : u.error || (u.checkedAt ? t`Du hast die neueste Version.` : '');
   if ($('updAuto') !== document.activeElement) $('updAuto').checked = s.settings.updateCheck;
 }
 
 function renderConnect(c) {
-  const away = localStorage.awayHost, list = [...c.addresses, ...(validHost(away || '') ? [{ name: 'Unterwegs', ip: away }] : [])];
+  const away = localStorage.awayHost, list = [...c.addresses, ...(validHost(away || '') ? [{ name: t`Unterwegs`, ip: away }] : [])];
   if (changed('ips', list)) {
     const old = $('ip').value;
     $('ip').replaceChildren(...list.map((a) => { const o = el('option', `${a.name} (${a.ip})`); o.value = a.ip; return o; }));
@@ -562,25 +672,25 @@ function renderConnect(c) {
   const ip = $('ip').value || 'IP-DEINES-PCS';
   if (!changed('connect', [c, proto, revealed, ip])) return;
   for (const b of document.querySelectorAll('[data-proto]')) b.setAttribute('aria-pressed', String(b.dataset.proto === proto));
-  $('protoHint').textContent = proto === 'srt' ? 'Empfohlen für unterwegs: SRT gleicht Aussetzer im Mobilfunk aus.' : 'Von fast jeder Streaming-App unterstützt, aber anfälliger bei schlechtem Netz.';
+  $('protoHint').textContent = proto === 'srt' ? t`Empfohlen für unterwegs: SRT gleicht Aussetzer im Mobilfunk aus.` : t`Von fast jeder Streaming-App unterstützt, aber anfälliger bei schlechtem Netz.`;
   fill('fields', proto === 'srt'
-    ? [['Server-Adresse', `srt://${ip}:${c.srt}`], ['Stream-ID', `publish:${c.path}`, true], ['Oder alles in einer Zeile', `srt://${ip}:${c.srt}?streamid=publish:${c.path}`, true]]
-    : [['Server-Adresse', `rtmp://${ip}:${c.rtmp}/live`], ['Stream-Schlüssel', c.key, true]]);
-  $('reveal').textContent = revealed ? 'Schlüssel verbergen' : 'Schlüssel anzeigen';
+    ? [[t`Server-Adresse`, `srt://${ip}:${c.srt}`], [t`Stream-ID`, `publish:${c.path}`, true], [t`Oder alles in einer Zeile`, `srt://${ip}:${c.srt}?streamid=publish:${c.path}`, true]]
+    : [[t`Server-Adresse`, `rtmp://${ip}:${c.rtmp}/live`], [t`Stream-Schlüssel`, c.key, true]]);
+  $('reveal').textContent = revealed ? t`Schlüssel verbergen` : t`Schlüssel anzeigen`;
 }
 function fill(id, rows) {
   $(id).replaceChildren(...rows.map(([name, value, secret]) => {
-    const w = el('div'), dd = el('dd'), b = el('button', 'Kopieren', 'plain');
-    b.onclick = () => navigator.clipboard.writeText(value).then(() => { b.textContent = 'Kopiert'; setTimeout(() => { b.textContent = 'Kopieren'; }, 1500); });
+    const w = el('div'), dd = el('dd'), b = el('button', t`Kopieren`, 'plain');
+    b.onclick = () => navigator.clipboard.writeText(value).then(() => { b.textContent = t`Kopiert`; setTimeout(() => { b.textContent = t`Kopieren`; }, 1500); });
     dd.append(el('code', value, secret && !revealed ? 'secret' : ''), b); w.append(el('dt', name), dd); return w;
   }));
 }
 
 // --- Einrichtung ---------------------------------------------------------
-const STEPS = ['Twitch', 'App', 'Netzwerk', 'App einstellen', 'Verbindung testen'];
+const STEPS = ['Twitch', t`App`, t`Netzwerk`, t`App einstellen`, t`Verbindung testen`];
 const APPS = {
-  ios: { name: 'Moblin', link: 'https://apps.apple.com/app/moblin/id6466745933', shop: 'Im App Store ansehen', text: 'Kostenlos und für Streams von unterwegs gemacht. Lässt sich mit einem einzigen QR-Code einrichten. Braucht iOS 16.4 oder neuer.' },
-  android: { name: 'IRL Pro', link: 'https://play.google.com/store/apps/details?id=app.irlpro.android', shop: 'Bei Google Play ansehen', text: 'Kostenlos und für Streams von unterwegs gemacht. Zwei Werte eintragen, fertig.' },
+  ios: { name: 'Moblin', link: 'https://apps.apple.com/app/moblin/id6466745933', shop: t`Im App Store ansehen`, text: t`Kostenlos und für Streams von unterwegs gemacht. Lässt sich mit einem einzigen QR-Code einrichten. Braucht iOS 16.4 oder neuer.` },
+  android: { name: 'IRL Pro', link: 'https://play.google.com/store/apps/details?id=app.irlpro.android', shop: t`Bei Google Play ansehen`, text: t`Kostenlos und für Streams von unterwegs gemacht. Zwei Werte eintragen, fertig.` },
 };
 let wiz = null, os = localStorage.os || 'ios', place = localStorage.place || 'home', via = localStorage.via || '', lineAsked = false;
 const isTail = (h) => /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+$/.test(h);
@@ -606,23 +716,23 @@ function renderWizard(s) {
   const c = s.connect, fw = s.setup.firewall, app = APPS[os], host = phoneHost(), ok = validHost(host), linked = s.phone.connected;
   for (const d of document.querySelectorAll('[data-step]')) d.hidden = Number(d.dataset.step) !== wiz;
   const done = [!!s.twitch.user, wiz > 1, !!fw?.ok && ok, linked, linked];
-  if (changed('wizNav', [wiz, done])) $('wizNav').replaceChildren(...STEPS.map((t, i) => {
-    const li = el('li', null, done[i] && i !== wiz ? 'done' : ''), b = el('button', t);
+  if (changed('wizNav', [wiz, done])) $('wizNav').replaceChildren(...STEPS.map((name, i) => {
+    const li = el('li', null, done[i] && i !== wiz ? 'done' : ''), b = el('button', name);
     if (i === wiz) b.setAttribute('aria-current', 'step');
     b.onclick = () => openWizard(i); li.append(b); return li;
   }));
   $('wizBack').style.visibility = wiz ? '' : 'hidden';
-  $('wizNext').textContent = wiz === 4 ? 'Zum Dashboard' : wiz === 0 && !s.twitch.user ? 'Später anmelden' : 'Weiter';
+  $('wizNext').textContent = wiz === 4 ? t`Zum Dashboard` : wiz === 0 && !s.twitch.user ? t`Später anmelden` : t`Weiter`;
 
-  $('wizUser').textContent = s.twitch.user ? `Angemeldet als ${s.twitch.user.name}` : '';
+  $('wizUser').textContent = s.twitch.user ? t`Angemeldet als ${s.twitch.user.name}` : '';
   $('wizLogin').hidden = !!s.twitch.user || !s.twitch.configured || !!s.twitch.pending;
 
   for (const b of document.querySelectorAll('[data-os]')) b.setAttribute('aria-pressed', String(b.dataset.os === os));
   for (const b of document.querySelectorAll('[data-place]')) b.setAttribute('aria-pressed', String(b.dataset.place === place));
   $('appName').textContent = app.name; $('appText').textContent = app.text; $('appLink').textContent = app.shop; $('appLink').href = app.link;
 
-  const fwText = s.setup.firewallError || (!fw ? 'Wird geprüft ...' : fw.off ? 'Die Windows-Firewall ist ausgeschaltet, eine Freigabe ist nicht nötig.'
-    : fw.ok ? 'Freigegeben. Dein Handy kommt durch.' : `Noch gesperrt. Ein Klick öffnet die Ports ${c.srt} (UDP) und ${c.rtmp} (TCP), nur für dieses Programm. Windows fragt dabei nach Administratorrechten.`);
+  const fwText = s.setup.firewallError || (!fw ? t`Wird geprüft ...` : fw.off ? t`Die Windows-Firewall ist ausgeschaltet, eine Freigabe ist nicht nötig.`
+    : fw.ok ? t`Freigegeben. Dein Handy kommt durch.` : t`Noch gesperrt. Ein Klick öffnet die Ports ${c.srt} (UDP) und ${c.rtmp} (TCP), nur für dieses Programm. Windows fragt dabei nach Administratorrechten.`);
   $('fwState').textContent = fwText; $('fwState').className = s.setup.firewallError ? 'alert' : fw?.ok ? 'good' : '';
   $('fwOpen').hidden = !fw || fw.ok;
 
@@ -633,24 +743,24 @@ function renderWizard(s) {
   }
   $('wizIpLabel').hidden = c.addresses.length < 2;
   $('placeHome').hidden = place !== 'home'; $('placeAway').hidden = place !== 'away';
-  $('homeIp').textContent = $('wizIp').value || 'Kein Netzwerk gefunden';
+  $('homeIp').textContent = $('wizIp').value || t`Kein Netzwerk gefunden`;
   // Tailscale ist für Windows ein eigenes Netzwerk, dafür gilt die Freigabe eventuell noch nicht
   if (changed('tailFw', c.tailscale) && c.tailscale) setTimeout(() => act('firewall/check'));
   // Ohne eigene IPv4 kann eine Portfreigabe nie klappen, dann bleibt nur Tailscale
   const line = s.setup.line, shared = line === 'shared', tail = shared || (via || (c.tailscale ? 'tail' : 'router')) === 'tail';
-  $('lineState').textContent = !line ? 'Dein Internetanschluss wird geprüft ...' : shared ? 'Dein Anschluss hat keine eigene IPv4-Adresse (DS-Lite oder CGNAT). Eine Portfreigabe im Router funktioniert hier nicht.'
-    : line === 'ok' ? 'Dein Anschluss hat eine eigene IPv4-Adresse, eine Portfreigabe ist möglich.' : 'Dein Router verrät nicht, ob eine Portfreigabe möglich ist. Klappt sie nicht, nimm Tailscale.';
+  $('lineState').textContent = !line ? t`Dein Internetanschluss wird geprüft ...` : shared ? t`Dein Anschluss hat keine eigene IPv4-Adresse (DS-Lite oder CGNAT). Eine Portfreigabe im Router funktioniert hier nicht.`
+    : line === 'ok' ? t`Dein Anschluss hat eine eigene IPv4-Adresse, eine Portfreigabe ist möglich.` : t`Dein Router verrät nicht, ob eine Portfreigabe möglich ist. Klappt sie nicht, nimm Tailscale.`;
   $('lineState').className = shared ? 'alert' : line === 'ok' ? 'good' : 'muted';
   $('awayTail').hidden = !tail; $('awayRouter').hidden = $('findIp').hidden = tail;
-  $('awaySwap').hidden = shared; $('awaySwap').textContent = tail ? 'Lieber eine Portfreigabe im Router' : 'Lieber Tailscale, ohne Router-Einstellungen';
-  $('awayHost').placeholder = tail ? 'Tailscale-Adresse des PCs, 100.x.x.x' : 'z. B. name.myfritz.net';
+  $('awaySwap').hidden = shared; $('awaySwap').textContent = tail ? t`Lieber eine Portfreigabe im Router` : t`Lieber Tailscale, ohne Router-Einstellungen`;
+  $('awayHost').placeholder = tail ? t`Tailscale-Adresse des PCs, 100.x.x.x` : t`z. B. name.myfritz.net`;
   if (tail && c.tailscale && $('awayHost').value !== c.tailscale) { $('awayHost').value = localStorage.awayHost = c.tailscale; return renderWizard(s); }
   if (shared && !c.tailscale && $('awayHost').value && !isTail($('awayHost').value.trim())) { $('awayHost').value = localStorage.awayHost = ''; return renderWizard(s); }
-  $('tailState').textContent = c.tailscale ? `Fertig: Die Adresse ${c.tailscale} ist unten eingetragen.` : 'Sobald Tailscale auf diesem PC läuft, trägt sich die Adresse unten von selbst ein.';
+  $('tailState').textContent = c.tailscale ? t`Fertig: Die Adresse ${c.tailscale} ist unten eingetragen.` : t`Sobald Tailscale auf diesem PC läuft, trägt sich die Adresse unten von selbst ein.`;
   $('tailState').className = c.tailscale ? 'good' : '';
   $('awayPort').textContent = c.srt; $('awayPc').textContent = $('wizIp').value;
 
-  $('cfgTitle').textContent = `${app.name} einstellen`;
+  $('cfgTitle').textContent = t`${app.name} einstellen`;
   $('cfgNoHost').hidden = ok;
   $('cfgIos').hidden = $('cfgIosManual').hidden = os !== 'ios' || !ok; $('cfgAndroid').hidden = $('cfgAndroidManual').hidden = os !== 'android' || !ok;
   if (changed('wizQr', [os, host, c.key, wiz])) {
@@ -659,19 +769,19 @@ function renderWizard(s) {
     if (wiz === 3 && ok) {
       if (os === 'ios') $('moblinQr').src = q('moblin'); else {
         $('irlQr').src = q('irlpro'); $('irlLink').replaceChildren();
-        fetch(q('irlpro').replace('qr.svg', 'link')).then((r) => r.ok && r.text()).then((t) => t && fill('irlLink', [['Import-Text', t]]));
+        fetch(q('irlpro').replace('qr.svg', 'link')).then((r) => r.ok && r.text()).then((x) => x && fill('irlLink', [[t`Import-Text`, x]]));
       }
       fill('iosFields', [['URL', `srt://${host}:${c.srt}?streamid=publish:${c.path}`]]);
-      fill('androidFields', [['Name', 'Stream Relay'], ['URL', `srt://${host}:${c.srt}`], ['streamid', `publish:${c.path}`]]);
+      fill('androidFields', [[t`Name`, 'Stream Relay'], ['URL', `srt://${host}:${c.srt}`], ['streamid', `publish:${c.path}`]]);
     }
   }
 
   if (wiz === 4) {
     if ($('screen').parentNode !== $('testScreen')) $('testScreen').append($('screen'));
     const no = !linked && s.phone.rejected;
-    $('testTitle').textContent = linked ? 'Handy ist verbunden' : no ? 'Handy erreicht den PC, wird aber abgewiesen' : 'Warte auf dein Handy';
-    $('testText').textContent = linked ? `Das Signal kommt über ${s.phone.protocol} mit ${mbit(s.phone.kbps)} an. ${s.source.active === 'live' ? 'Das Bild unten ist deine Kamera.' : 'Gleich erscheint dein Kamerabild.'}`
-      : no ? no.text : `Starte jetzt in ${app.name} den Stream. Du gehst dabei noch nicht live, das Bild landet nur hier.`;
+    $('testTitle').textContent = linked ? t`Handy ist verbunden` : no ? t`Handy erreicht den PC, wird aber abgewiesen` : t`Warte auf dein Handy`;
+    $('testText').textContent = linked ? t`Das Signal kommt über ${s.phone.protocol} mit ${mbit(s.phone.kbps)} an. ${s.source.active === 'live' ? t`Das Bild unten ist deine Kamera.` : t`Gleich erscheint dein Kamerabild.`}`
+      : no ? no.text : t`Starte jetzt in ${app.name} den Stream. Du gehst dabei noch nicht live, das Bild landet nur hier.`;
     $('testText').classList.toggle('alert', !!no);
     $('testScreen').hidden = !linked; $('reach').hidden = linked || !!no;
     // Der Test nutzt den RTMP-Port. Im Router ist meist nur SRT freigegeben, dort wäre er irreführend.
@@ -679,14 +789,14 @@ function renderWizard(s) {
     $('reachIntro').hidden = $('reachFig').hidden = !testable;
     const got = s.phone.reached, url = `http://${host}:${c.rtmp}`;
     if (ok && changed('reach', url)) { $('reachQr').src = `/api/qr.svg?kind=reach&host=${encodeURIComponent(host)}`; $('reachUrl').textContent = url; }
-    $('reachState').textContent = got ? `Das Netzwerk funktioniert: ${got} erreicht diesen PC. Der Fehler liegt in den Einstellungen von ${app.name}.` : 'Noch kein Gerät hat diesen PC erreicht.';
+    $('reachState').textContent = got ? t`Das Netzwerk funktioniert: ${got} erreicht diesen PC. Der Fehler liegt in den Einstellungen von ${app.name}.` : t`Noch kein Gerät hat diesen PC erreicht.`;
     $('reachState').className = got ? 'good' : 'muted';
-    const help = [s.phone.serverError && `Der Empfang läuft nicht: ${s.phone.serverError}`, fw && !fw.ok && 'Die Windows-Firewall sperrt noch. Gib sie im Schritt „Netzwerk“ frei.',
-      place === 'home' ? `Ist das Handy im selben WLAN? Gast-WLANs trennen Geräte voneinander.` : isTail(host) ? 'Ist Tailscale auf Handy und PC eingeschaltet und mit demselben Konto angemeldet?' : 'Schalte das WLAN am Handy aus. Viele Router lassen die öffentliche Adresse von innen nicht zu.',
-      place === 'away' && s.setup.line === 'shared' && !isTail(host) && 'Dein Anschluss ist von außen nicht erreichbar. Richte im Schritt „Netzwerk“ Tailscale ein.',
-      os === 'ios' && place === 'home' && 'Hat Moblin Zugriff auf das lokale Netzwerk? Prüfe es am iPhone unter Einstellungen → Datenschutz & Sicherheit → Lokales Netzwerk.',
-      `Steht in der App genau ${ok ? host : 'deine Adresse'} mit Port ${c.srt}?`, !isTail(host) && 'Ist am Handy ein VPN oder Werbeblocker aktiv? Schalte ihn zum Testen aus.', 'Beginnt die URL mit srt:// und nicht mit srtla://?', os === 'android' && 'Ist in IRL Pro „Connection Bonding“ ausgeschaltet?'].filter(Boolean);
-    if (changed('help', help)) $('testHelp').replaceChildren(...help.map((t) => el('li', t)));
+    const help = [s.phone.serverError && t`Der Empfang läuft nicht: ${s.phone.serverError}`, fw && !fw.ok && t`Die Windows-Firewall sperrt noch. Gib sie im Schritt „Netzwerk“ frei.`,
+      place === 'home' ? t`Ist das Handy im selben WLAN? Gast-WLANs trennen Geräte voneinander.` : isTail(host) ? t`Ist Tailscale auf Handy und PC eingeschaltet und mit demselben Konto angemeldet?` : t`Schalte das WLAN am Handy aus. Viele Router lassen die öffentliche Adresse von innen nicht zu.`,
+      place === 'away' && s.setup.line === 'shared' && !isTail(host) && t`Dein Anschluss ist von außen nicht erreichbar. Richte im Schritt „Netzwerk“ Tailscale ein.`,
+      os === 'ios' && place === 'home' && t`Hat Moblin Zugriff auf das lokale Netzwerk? Prüfe es am iPhone unter Einstellungen → Datenschutz & Sicherheit → Lokales Netzwerk.`,
+      t`Steht in der App genau ${ok ? host : t`deine Adresse`} mit Port ${c.srt}?`, !isTail(host) && t`Ist am Handy ein VPN oder Werbeblocker aktiv? Schalte ihn zum Testen aus.`, t`Beginnt die URL mit srt:// und nicht mit srtla://?`, os === 'android' && t`Ist in IRL Pro „Connection Bonding“ ausgeschaltet?`].filter(Boolean);
+    if (changed('help', help)) $('testHelp').replaceChildren(...help.map((x) => el('li', x)));
   }
 }
 $('wizOpen').onclick = () => openWizard(0);
@@ -702,9 +812,9 @@ $('findIp').onclick = async () => { if (await act('publicip')) { $('awayHost').v
 $('awaySwap').onclick = () => { via = localStorage.via = $('awayTail').hidden ? 'tail' : 'router'; render(S); };
 $('fwCheck').onclick = () => act('firewall/check');
 $('fwOpen').onclick = async () => {
-  $('fwOpen').disabled = true; $('fwOpen').textContent = 'Bestätige die Windows-Abfrage ...';
+  $('fwOpen').disabled = true; $('fwOpen').textContent = t`Bestätige die Windows-Abfrage ...`;
   await act('firewall/open');
-  $('fwOpen').disabled = false; $('fwOpen').textContent = 'In Windows freigeben';
+  $('fwOpen').disabled = false; $('fwOpen').textContent = t`In Windows freigeben`;
 };
 
 $('login').onclick = $('login2').onclick = () => act('twitch/login');
@@ -737,12 +847,59 @@ $('updLater').onclick = () => { localStorage.updateLater = S.update.version; ren
 $('updCheck').onclick = () => act('update/check');
 $('updAuto').onchange = () => act('settings', { updateCheck: $('updAuto').checked });
 $('push').onchange = () => act('settings', { push: $('push').checked });
-$('pushTest').onclick = async () => { if (await act('push/test')) toast('Testnachricht gesendet.'); };
+$('pushTest').onclick = async () => { if (await act('push/test')) toast(t`Testnachricht gesendet.`); };
+
+// --- Fenster: Titel, Bericht, Problembericht ---------------------------------
+for (const b of document.querySelectorAll('[data-close]')) b.onclick = () => b.closest('dialog').close();
+for (const b of document.querySelectorAll('[data-allow]')) b.onclick = async () => { b.closest('dialog')?.close(); if (await act('twitch/login', { extra: true })) scrollTo(0, 0); };
+let game = { id: '', name: '' }, searchTimer;
+$('chanEdit').onclick = async () => {
+  if (S.twitch.canTitle) await act('twitch/channel');
+  const c = S.twitch.channel ?? { title: '', gameId: '', game: '' };
+  game = { id: c.gameId, name: c.game }; $('chanTitle').value = c.title; $('chanGame').value = c.game; $('chanPicks').replaceChildren();
+  $('chanDlg').showModal();
+};
+$('chanGame').oninput = () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(async () => {
+    const q = $('chanGame').value.trim(), r = q ? await fetch(`/api/categories?q=${encodeURIComponent(q)}`).catch(() => null) : null;
+    if ($('chanGame').value.trim() !== q) return;
+    const list = r?.ok ? await r.json() : [];
+    $('chanPicks').replaceChildren(...list.map((g) => { const b = el('button', g.name); b.type = 'button'; b.onclick = () => { game = g; $('chanGame').value = g.name; $('chanPicks').replaceChildren(); }; return b; }));
+  }, 300);
+};
+$('chanForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const name = $('chanGame').value.trim();
+  if (name && name !== game.name) return toast(t`Wähle die Kategorie aus der Liste aus.`);
+  if (await act('twitch/channel/set', { title: $('chanTitle').value, gameId: name ? game.id : '' })) { $('chanDlg').close(); toast(t`Bei Twitch geändert.`); }
+};
+$('repOpen').onclick = () => showReport(S.report);
+$('recFolder').onclick = () => act('record/folder');
+$('probOpen').onclick = async () => {
+  try { $('probText').value = await (await fetch('/api/problem')).text(); } catch { return toast(t`Stream Relay antwortet nicht.`); }
+  $('probLink').hidden = !S.update.page; $('probLink').href = S.update.page.replace(/releases\/latest$/, 'issues/new');
+  $('probDlg').showModal();
+  $('probText').setSelectionRange(0, 0); $('probText').scrollTop = 0;
+};
+$('probCopy').onclick = () => navigator.clipboard.writeText($('probText').value).then(() => toast(t`Bericht kopiert.`));
+$('standbyChoose').onclick = () => $('standbyPick').click();
+$('standbyPick').onchange = async () => {
+  const file = $('standbyPick').files[0];
+  $('standbyPick').value = '';
+  if (!file) return;
+  if (file.size > 15e6) return toast(t`Das Bild ist größer als 15 MB.`);
+  try {
+    const r = await fetch('/api/standby/image', { method: 'POST', headers: { 'Content-Type': 'application/octet-stream' }, body: file }), j = await r.json();
+    if (!r.ok) throw new Error(j.error);
+    render(j); toast(t`Pausenbild gespeichert.`);
+  } catch (e) { toast(e instanceof TypeError ? t`Stream Relay antwortet nicht.` : e.message); }
+};
 
 // --- Bereiche und Einstellungen ---------------------------------------------
 function showTab() {
-  const tabs = [...document.querySelectorAll('[data-tab]')], name = tabs.some((t) => `#${t.dataset.tab}` === location.hash) ? location.hash.slice(1) : 'live';
-  for (const t of tabs) t.hidden = t.dataset.tab !== name;
+  const tabs = [...document.querySelectorAll('[data-tab]')], name = tabs.some((x) => `#${x.dataset.tab}` === location.hash) ? location.hash.slice(1) : 'live';
+  for (const x of tabs) x.hidden = x.dataset.tab !== name;
   for (const a of $('tabs').children) if (a.hash === `#${name}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   scrollTo(0, 0);
 }
@@ -757,7 +914,7 @@ function show(f) {
 }
 for (const f of FIELDS) f.onchange = async () => {
   if (!f.checkValidity()) { f.reportValidity(); return show(f); }
-  if (await act('settings', { [f.name]: f.type === 'checkbox' ? f.checked : 'num' in f.dataset ? Number(f.value) : f.value })) toast('Gespeichert.');
+  if (await act('settings', { [f.name]: f.type === 'checkbox' ? f.checked : 'num' in f.dataset ? Number(f.value) : f.value })) toast(t`Gespeichert.`);
   show(f);
 };
 for (const f of document.querySelectorAll('[data-settings]')) f.onsubmit = (e) => { e.preventDefault(); document.activeElement.blur(); };
@@ -831,7 +988,7 @@ async function keepLive() {
 document.addEventListener('visibilitychange', () => { if (document.hidden && video.muted) abortLive?.abort(); });
 $('sound').onclick = () => {
   video.muted = !video.muted;
-  $('sound').textContent = video.muted ? 'Ton einschalten' : 'Ton aus'; $('volume').hidden = video.muted;
+  $('sound').textContent = video.muted ? t`Ton einschalten` : t`Ton aus`; $('volume').hidden = video.muted;
 };
 $('volume').oninput = () => { video.volume = localStorage.volume = $('volume').value; };
 poll(); shoot(); keepLive();

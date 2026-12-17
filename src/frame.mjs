@@ -1,5 +1,7 @@
 // Rahmen für Twitch-Clips: Titel oben, Video mit runden Ecken, darunter wer geclippt hat.
 // Text läuft über libass: bricht selbst um und findet Ersatzschriften für Emojis und andere Alphabete.
+import { locale, t as tr } from './i18n.mjs';
+
 export const FRAME_VERSION = 1;
 
 // Maße für 1920x1080, werden auf die eingestellte Auflösung umgerechnet
@@ -15,9 +17,9 @@ export function clipFrame({ width, height, title, creator, createdAt }, { w, h, 
   const left = narrow ? 272 : (1920 - vw) / 2, top = BOX.y + (BOX.h - vh) / 2, bottom = top + vh;
 
   const t = clean(title) || 'Clip', size = t.length <= 44 ? 60 : t.length <= 100 ? 46 : 36;
-  const date = createdAt && !Number.isNaN(Date.parse(createdAt)) ? new Date(createdAt).toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }) : '';
+  const date = createdAt && !Number.isNaN(Date.parse(createdAt)) ? new Date(createdAt).toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: 'numeric' }) : '';
   const line = (style, align, x, y, text) => `Dialogue: 0,0:00:00.00,9:59:59.00,${style},,0,0,0,,{\\an${align}\\pos(${Math.round(x)},${Math.round(y)})\\fad(350,0)}${text}`;
-  const by = `{\\c&HBDB5B0&}Geclippt von {\\c&H3CB1F0&\\fnSegoe UI Semibold}${clean(creator) || 'Unbekannt'}`;
+  const by = `{\\c&HBDB5B0&}${tr`Geclippt von`} {\\c&H3CB1F0&\\fnSegoe UI Semibold}${clean(creator) || tr`Unbekannt`}`;
   const margin = Math.round(left);
   const style = (name, font, px) => `Style: ${name},${font},${px},&H00F4F1EF,&H00FFFFFF,&H00000000,&H80000000,0,0,0,0,100,100,0,0,1,0,1.5,1,${margin},${margin},0,1`;
   const ass = ['[Script Info]', 'ScriptType: v4.00+', 'PlayResX: 1920', 'PlayResY: 1080', 'WrapStyle: 0', 'ScaledBorderAndShadow: yes', '',

@@ -7,11 +7,12 @@ import { outputArgs, probe, SILENCE, toBt709 } from './encoder.mjs';
 import { hide, log, redact } from './log.mjs';
 import { SignalWatch } from './signal.mjs';
 import { explainReject } from './reject.mjs';
+import { tr } from './i18n.mjs';
 
 /** Betreibt MediaMTX (Empfang per SRT/RTMP) und wandelt das Handy-Signal ins Sendeformat. */
 export class Ingest {
   info = { connected: false };
-  serverError = 'Empfang startet ...';
+  serverError = tr`Empfang startet ...`;
   /** Letztes Gerät, das den Netzwerktest geschafft hat */
   reached = null;
   /** Letzter abgewiesener Versuch, damit man Tippfehler in der Handy-App findet */
@@ -55,7 +56,7 @@ export class Ingest {
         const m = /\b(WAR|ERR)\b\s+(.*)/.exec(l);
         const no = explainReject(l.trimEnd(), settings.ingestKey);
         if (no) this.#reject(no);
-        if (m) { this.#lastErr = m[2]; log(m[1] === 'ERR' ? 'error' : 'warn', `Empfang: ${m[2]}`); }
+        if (m) { this.#lastErr = m[2]; log(m[1] === 'ERR' ? 'error' : 'warn', tr`Empfang: ${m[2]}`); }
       }
     };
     p.stdout.on('data', onData); p.stderr.on('data', onData);
@@ -63,14 +64,14 @@ export class Ingest {
     p.on('close', () => {
       this.info = { connected: false };
       if (this.#stopping) return;
-      this.serverError = this.#lastErr || 'Empfangsserver startet neu';
+      this.serverError = this.#lastErr || tr`Empfangsserver startet neu`;
       setTimeout(() => !this.#stopping && this.#spawnServer(), 1500);
     });
   }
 
   #reject({ ip, protocol, text, reach }) {
     if (reach) {
-      if (Date.now() - (this.reached?.time ?? 0) > 10e3) log('ok', `Netzwerktest: ${ip} erreicht diesen PC`);
+      if (Date.now() - (this.reached?.time ?? 0) > 10e3) log('ok', tr`Netzwerktest: ${ip} erreicht diesen PC`);
       this.reached = { ip, time: Date.now() };
       return;
     }
@@ -79,7 +80,7 @@ export class Ingest {
     // Apps versuchen es im Sekundentakt: denselben Fehler nur einmal pro Minute melden
     if (old?.text === this.rejected.text && now - this.loggedAt < 60e3) return;
     this.loggedAt = now;
-    log('warn', `Handy ${ip} abgewiesen (${protocol}): ${text}`);
+    log('warn', tr`Handy ${ip} abgewiesen (${protocol}): ${text}`);
   }
   async #api(p) {
     const r = await fetch(`http://127.0.0.1:${PORTS.api}/v3/${p}`, { signal: AbortSignal.timeout(2000) });
@@ -93,7 +94,7 @@ export class Ingest {
       const p = (await this.#api('paths/list')).items.find((x) => x.name === this.path);
       this.serverError = '';
       if (!p?.ready) {
-        if (this.info.connected) log('warn', 'Handy hat die Verbindung beendet');
+        if (this.info.connected) log('warn', tr`Handy hat die Verbindung beendet`);
         this.info = { connected: false }; this.#prev = null; this.restartLive(); this.mixer.liveLost();
         this.#signal.reset(); this.mixer.weak = false;
         return;
@@ -101,7 +102,7 @@ export class Ingest {
       const bytes = p.inboundBytes ?? p.bytesReceived ?? 0, now = Date.now();
       const isSrt = p.source?.type?.startsWith('srt');
       this.rejected = null;
-      if (!this.info.connected) log('ok', `Handy verbunden über ${isSrt ? 'SRT' : 'RTMP'} (${(p.tracks || []).join(', ')})`);
+      if (!this.info.connected) log('ok', tr`Handy verbunden über ${isSrt ? 'SRT' : 'RTMP'} (${(p.tracks || []).join(', ')})`);
       const info = {
         connected: true, protocol: isSrt ? 'SRT' : 'RTMP', tracks: p.tracks || [], since: Date.parse(p.readyTime) || now,
         kbps: this.#prev ? Math.max(0, Math.round(((bytes - this.#prev.bytes) * 8) / (now - this.#prev.now))) : 0,
@@ -120,7 +121,7 @@ export class Ingest {
       if (!this.#ff && now - this.#ffAt > 1500) { await this.#findColor(info); this.#spawnLive(info.tracks); }
     } catch {
       this.info = { connected: false };
-      this.serverError ||= 'Empfangsserver antwortet nicht';
+      this.serverError ||= tr`Empfangsserver antwortet nicht`;
     } finally { this.#busy = false; }
   }
 
@@ -148,7 +149,7 @@ export class Ingest {
     p.on('close', (code) => {
       if (this.#ff !== p) return;
       this.#ff = null;
-      if (code && this.info.connected) log('warn', `Umwandlung des Handy-Bilds startet neu: ${err.trim().split('\n').pop()}`);
+      if (code && this.info.connected) log('warn', tr`Umwandlung des Handy-Bilds startet neu: ${err.trim().split('\n').pop()}`);
     });
   }
 }

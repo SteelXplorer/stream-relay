@@ -2,6 +2,7 @@ import { EventEmitter } from 'node:events';
 import { createReadStream } from 'node:fs';
 import { performance } from 'node:perf_hooks';
 import { FlvParser, isConfig, isEos, isKey, VIDEO, AUDIO } from './flv.mjs';
+import { tr } from './i18n.mjs';
 
 /** Liest eine umgewandelte Datei stückweise in eine kleine Warteschlange. */
 class FileSource {
@@ -52,17 +53,17 @@ export class Mixer extends EventEmitter {
 
   setMode(m) {
     this.mode = m;
-    if (m === 'clips' && this.active === 'live') this.#toFile('Auf Clips gestellt');
+    if (m === 'clips' && this.active === 'live') this.#toFile(tr`Auf Clips gestellt`);
   }
   /** Handy hat sich abgemeldet: sofort umschalten statt auf den Stillstand zu warten. */
-  liveLost() { if (this.active === 'live') this.#toFile('Handy getrennt'); }
+  liveLost() { if (this.active === 'live') this.#toFile(tr`Handy getrennt`); }
   skip() { if (this.active === 'file') this.#advance(); }
   /** Nach Änderungen an der Clip-Liste oder am Sendeformat aufrufen. */
   refresh({ restart = false } = {}) {
     this.#next?.close(); this.#next = null;
     if (restart) {
       this.#liveConfig = {}; this.#liveSince = 0;
-      if (this.active === 'live') this.#toFile('Einstellungen geändert'); else this.#advance();
+      if (this.active === 'live') this.#toFile(tr`Einstellungen geändert`); else this.#advance();
     } else if (this.active === 'file' && this.#file?.item.standby) this.#advance();
   }
   liveReset() { this.#liveConfig = {}; this.#liveSince = 0; }
@@ -103,7 +104,7 @@ export class Mixer extends EventEmitter {
   #tick() {
     if (this.active === 'live') {
       if (this.liveHealthy && !this.weak) return;
-      this.#toFile(this.weak ? 'Signal vom Handy zu schwach' : 'Kein Bild vom Handy');
+      this.#toFile(this.weak ? tr`Signal vom Handy zu schwach` : tr`Kein Bild vom Handy`);
     }
     if (!this.#file) this.#advance();
     const f = this.#file;
@@ -138,7 +139,7 @@ export class Mixer extends EventEmitter {
       this.active = 'live'; this.switchedAt = Date.now();
       this.#file?.close(); this.#file = null;
       this.#rebase(t.ts); this.#applyConfig(this.#liveConfig);
-      this.emit('switch', 'live', 'Handy sendet');
+      this.emit('switch', 'live', tr`Handy sendet`);
     }
     this.#emitTag(t);
   }

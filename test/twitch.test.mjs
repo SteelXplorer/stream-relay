@@ -7,7 +7,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-twitch-'));
-process.env.STREAM_RELAY_DATA = dir;
+process.env.STREAM_RELAY_DATA = dir; process.env.STREAM_RELAY_LANG = 'de';
 process.env.STREAM_RELAY_APP_CONFIG = path.join(dir, 'app.json');
 const { FFMPEG } = await import('../src/paths.mjs');
 const { setClientId, settings } = await import('../src/config.mjs');

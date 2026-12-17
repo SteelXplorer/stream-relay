@@ -1,5 +1,7 @@
 # Stream Relay
 
+[English version](README.en.md)
+
 Ein kostenloses Projekt von [SteelXplorer](https://www.twitch.tv/steelxplorer).
 
 Empfängt das Bild deines Handys per SRT oder RTMP und sendet es an Twitch. Fällt das Handy aus, laufen automatisch deine Twitch-Clips oder eigene Videos. Die Verbindung zu Twitch bleibt dabei bestehen, der Stream reißt also nicht ab.
@@ -17,6 +19,23 @@ Fragt die Windows-Firewall nach **mediamtx**, erlaube den Zugriff für private N
 ## Bei Twitch anmelden
 
 Klicke auf „Mit Twitch anmelden“ und bestätige den Code. Das Programm bekommt zwei Rechte: Stream-Schlüssel lesen und Clips verwalten. Das zweite verlangt Twitch für den Clip-Download; verändert oder gelöscht wird nichts.
+
+Möchtest du Titel und Kategorie im Dashboard ändern oder den Stream über den Chat steuern, fragt Stream Relay einmal nach weiteren Rechten: Kanal bearbeiten, Chat lesen und im Chat antworten. Ohne deine Zustimmung bleibt alles wie bisher.
+
+## Steuerung über den Chat
+
+Einschaltbar in den Einstellungen. Schreib dann in deinen eigenen Twitch-Chat:
+
+| Befehl | Wirkung |
+|---|---|
+| `!clips` | Kamera ausblenden |
+| `!kamera` | Handybild wieder zeigen |
+| `!weiter` | nächster Clip |
+| `!status` | Signal und Bild abfragen |
+| `!live` | Stream starten |
+| `!stop` | Stream beenden, zur Sicherheit zweimal schreiben |
+
+Nur du und, wenn du es erlaubst, deine Mods können das. Die Antworten kommen von deinem eigenen Konto.
 
 ## Handy einrichten
 
@@ -45,19 +64,23 @@ Empfohlene Apps, beide kostenlos: **Moblin** (iPhone, Einrichtung per QR-Code) u
 - **Push-Nachrichten:** Über die kostenlose App [ntfy](https://ntfy.sh) meldet Stream Relay Ausfälle aufs Handy. Standardmäßig aus, einschaltbar unter „Handy“. An ntfy.sh geht nur der Text der Meldung.
 - **Clip-Rahmen:** Twitch-Clips laufen mit Titel, Name des Clippers und Datum. Abschaltbar unter „Clips“. Eigene Videos füllen immer das ganze Bild.
 - **Updates:** Das Dashboard meldet neue Versionen. Auf Knopfdruck wird der Installer von GitHub geladen, geprüft und gestartet, nie während eines Streams. Wer das ZIP benutzt, bekommt den Link zur Download-Seite.
-- Ohne Clips läuft ein Pausenbild.
+- **Pausenbild:** Ist kein Clip bereit, läuft dein Twitch-Profilbild mit „Gleich geht es weiter“. Unter „Clips“ änderst du den Text oder nimmst ein eigenes Bild.
+- **Aufnahme:** Auf Wunsch wird jeder Stream als MP4 auf deinem PC gespeichert. Aufgenommen wird genau das, was auch gesendet wird, bei 5000 kbit/s etwa 2,3 GB pro Stunde.
+- **Bericht:** Nach jedem Stream ab einer Minute zeigt das Dashboard Dauer, Ausfälle und Signalstärke.
+- **Etwas klappt nicht?** In den Einstellungen unter „Bericht erstellen“ bekommst du alles Wichtige für die Fehlersuche als Text, ohne Schlüssel, Namen und Adressen. Verschickt wird er nur von dir selbst.
+- **Sprache:** Deutsch oder Englisch, je nach Windows. Änderbar in den Einstellungen.
 
 ## Datenschutz
 
 **Der Ersteller bekommt keine Daten von dir.** Stream Relay hat keinen eigenen Server und sendet keine Nutzungsstatistik. SteelXplorer sieht also weder deinen Stream-Schlüssel noch deine Clips, dein Bild oder ob du das Programm benutzt.
 
-Twitch-Anmeldung, Einstellungen und Clips liegen nur auf deinem PC unter `C:\Users\<Name>\.stream-relay`. Die Anmeldung ist dort nicht verschlüsselt. Gib den Ordner deshalb nie weiter.
+Twitch-Anmeldung, Einstellungen, Clips, Berichte und Aufnahmen liegen nur auf deinem PC, die Aufnahmen im Ordner „Videos“, alles andere unter `C:\Users\<Name>\.stream-relay`. Die Anmeldung ist dort nicht verschlüsselt. Gib den Ordner deshalb nie weiter.
 
 Verbindungen ins Internet gibt es nur zu diesen Diensten:
 
 | Dienst | Wofür |
 |---|---|
-| Twitch | Anmeldung, Clips und dein Stream |
+| Twitch | Anmeldung, Profilbild, Clips und dein Stream. Nur wenn du es erlaubst: Titel, Kategorie und Chat |
 | GitHub | FFmpeg und MediaMTX beim Einrichten laden, nach neuen Versionen suchen (abschaltbar) |
 | ntfy.sh | Push-Nachrichten, nur wenn du sie einschaltest |
 | ipify.org | deine öffentliche IP-Adresse, nur wenn du auf „Adresse ermitteln“ klickst |
@@ -77,7 +100,9 @@ Den Zugriff auf dein Twitch-Konto kannst du jederzeit in den [Twitch-Einstellung
 | `src/mixer.mjs` | Umschalten auf Keyframes mit fortlaufenden Zeitstempeln |
 | `src/output.mjs` | Dauerverbindung zum Ziel, Neuverbinden |
 | `src/clips.mjs` | Clips laden und vorbereiten |
-| `src/twitch.mjs` | Anmeldung und Twitch-API |
+| `src/twitch.mjs`, `src/chat.mjs` | Anmeldung, Twitch-API und Chat-Befehle |
+| `src/record.mjs` | Aufnahme |
+| `src/en.mjs` | Englische Texte, der Schlüssel ist der deutsche Text |
 | `src/server.mjs`, `public/` | Dashboard (nur vom eigenen PC erreichbar) |
 
 FFmpeg (GPL) und MediaMTX (MIT) werden bei jedem Nutzer direkt von den Herstellern geladen und liegen dem Paket nicht bei.

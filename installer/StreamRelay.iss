@@ -21,9 +21,31 @@ WizardStyle=modern dynamic
 Compression=lzma2/max
 SolidCompression=yes
 CloseApplications=no
+ShowLanguageDialog=auto
 
 [Languages]
+Name: "en"; MessagesFile: "compiler:Default.isl"
 Name: "de"; MessagesFile: "compiler:Languages\German.isl"
+
+[CustomMessages]
+de.ToolsTitle=Hilfsprogramme laden
+en.ToolsTitle=Downloading helper programs
+de.ToolsText=FFmpeg und MediaMTX werden direkt von den Herstellern geladen (rund 230 MB).
+en.ToolsText=FFmpeg and MediaMTX are downloaded directly from their makers (about 230 MB).
+de.ToolsConnect=Verbindung wird aufgebaut
+en.ToolsConnect=Connecting
+de.ToolsLoading=%1 wird geladen
+en.ToolsLoading=Downloading %1
+de.ToolsFailed=Die Hilfsprogramme konnten nicht geladen werden:%n%1%n%nPrüfe deine Internetverbindung. Stream Relay versucht es beim nächsten Start von selbst noch einmal.
+en.ToolsFailed=The helper programs could not be downloaded:%n%1%n%nCheck your internet connection. Stream Relay tries again by itself the next time it starts.
+de.Sending=Stream Relay sendet gerade. Beende zuerst den Stream und starte den Installer dann erneut.
+en.Sending=Stream Relay is streaming right now. End the stream first, then start the installer again.
+de.Running=Stream Relay läuft noch. Klicke im Dashboard auf „Beenden“ und starte den Installer dann erneut.
+en.Running=Stream Relay is still running. Click “Quit” in the dashboard, then start the installer again.
+de.RunningUninstall=Stream Relay läuft noch. Beende zuerst den Stream, klicke im Dashboard auf „Beenden“ und versuche es dann erneut.
+en.RunningUninstall=Stream Relay is still running. End the stream, click “Quit” in the dashboard and try again.
+de.DeleteData=Sollen auch deine Twitch-Anmeldung, die Einstellungen und die geladenen Clips gelöscht werden?%n%nEigene Videos und Aufnahmen bleiben erhalten.
+en.DeleteData=Do you also want to delete your Twitch sign-in, the settings and the downloaded clips?%n%nYour own videos and recordings are kept.
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"
@@ -55,7 +77,7 @@ var
 
 procedure InitializeWizard;
 begin
-  Progress := CreateOutputProgressPage('Hilfsprogramme laden', 'FFmpeg und MediaMTX werden direkt von den Herstellern geladen (rund 230 MB).');
+  Progress := CreateOutputProgressPage(CustomMessage('ToolsTitle'), CustomMessage('ToolsText'));
 end;
 
 { 0 = beendet oder lief nicht, 2 = es wird gerade gestreamt }
@@ -74,9 +96,9 @@ begin
   Result := '';
   case StopApp of
     0: ;
-    2: Result := 'Stream Relay sendet gerade. Beende zuerst den Stream und starte den Installer dann erneut.';
+    2: Result := CustomMessage('Sending');
   else
-    Result := 'Stream Relay läuft noch. Klicke im Dashboard auf „Beenden“ und starte den Installer dann erneut.';
+    Result := CustomMessage('Running');
   end;
 end;
 
@@ -90,9 +112,9 @@ begin
   if P > 0 then begin
     Pct := StrToIntDef(Copy(LastLine, P + 6, Length(LastLine) - P - 6), 0);
     if Pos('mediamtx', LastLine) > 0 then
-      Progress.SetText('MediaMTX wird geladen', IntToStr(Pct) + ' %')
+      Progress.SetText(FmtMessage(CustomMessage('ToolsLoading'), ['MediaMTX']), IntToStr(Pct) + ' %')
     else
-      Progress.SetText('FFmpeg wird geladen', IntToStr(Pct) + ' %');
+      Progress.SetText(FmtMessage(CustomMessage('ToolsLoading'), ['FFmpeg']), IntToStr(Pct) + ' %');
     Progress.SetProgress(Pct, 100);
   end;
 end;
@@ -102,7 +124,7 @@ var
   Code: Integer;
   Ok: Boolean;
 begin
-  Progress.SetText('Verbindung wird aufgebaut', '');
+  Progress.SetText(CustomMessage('ToolsConnect'), '');
   Progress.SetProgress(0, 100);
   Progress.Show;
   try
@@ -115,8 +137,7 @@ begin
     Progress.Hide;
   end;
   if not Ok then
-    SuppressibleMsgBox('Die Hilfsprogramme konnten nicht geladen werden:' + #13#10 + LastLine + #13#10#13#10 +
-      'Prüfe deine Internetverbindung. Stream Relay versucht es beim nächsten Start von selbst noch einmal.', mbError, MB_OK, IDOK);
+    SuppressibleMsgBox(FmtMessage(CustomMessage('ToolsFailed'), [LastLine]), mbError, MB_OK, IDOK);
 end;
 
 procedure CurStepChanged(CurStep: TSetupStep);
@@ -128,7 +149,7 @@ function InitializeUninstall: Boolean;
 begin
   Result := StopApp = 0;
   if not Result then
-    SuppressibleMsgBox('Stream Relay läuft noch. Beende zuerst den Stream, klicke im Dashboard auf „Beenden“ und versuche es dann erneut.', mbError, MB_OK, IDOK);
+    SuppressibleMsgBox(CustomMessage('RunningUninstall'), mbError, MB_OK, IDOK);
 end;
 
 function HasParam(const Name: String): Boolean;
@@ -150,6 +171,8 @@ begin
   DelTree(Dir + '\clips', True, True, True);
   DelTree(Dir + '\cache', True, True, True);
   DelTree(Dir + '\update', True, True, True);
+  DelTree(Dir + '\pausenbild', True, True, True);
+  DeleteFile(Dir + '\berichte.json');
   DeleteFile(Dir + '\twitch.json');
   DeleteFile(Dir + '\settings.json');
   DeleteFile(Dir + '\clips.json');
@@ -164,7 +187,6 @@ end;
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
   if CurUninstallStep = usPostUninstall then
-    if HasParam('/DATENLOESCHEN') or (SuppressibleMsgBox('Sollen auch deine Twitch-Anmeldung, die Einstellungen und die geladenen Clips gelöscht werden?' + #13#10#13#10 +
-      'Eigene Videos bleiben erhalten.', mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES) then
+    if HasParam('/DATENLOESCHEN') or (SuppressibleMsgBox(CustomMessage('DeleteData'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2, IDNO) = IDYES) then
       DeletePersonalData;
 end;

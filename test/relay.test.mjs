@@ -9,7 +9,7 @@ import http from 'node:http';
 import { spawn, spawnSync } from 'node:child_process';
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-test-'));
-const env = { ...process.env, STREAM_RELAY_DATA: dir, STREAM_RELAY_APP_CONFIG: path.join(dir, 'app.json'), STREAM_RELAY_BIND: '127.0.0.1', STREAM_RELAY_NO_OPEN: '1',
+const env = { ...process.env, STREAM_RELAY_DATA: dir, STREAM_RELAY_APP_CONFIG: path.join(dir, 'app.json'), STREAM_RELAY_BIND: '127.0.0.1', STREAM_RELAY_NO_OPEN: '1', STREAM_RELAY_LANG: 'de',
   STREAM_RELAY_PORT: '18787', STREAM_RELAY_RTMP: '11935', STREAM_RELAY_SRT: '18890', STREAM_RELAY_RTSP: '18555', STREAM_RELAY_API: '19998', STREAM_RELAY_NTFY: 'http://127.0.0.1:19990/' };
 const pushes = [];
 const ntfy = http.createServer((q, r) => { let b = ''; q.on('data', (d) => { b += d; }); q.on('end', () => { pushes.push(JSON.parse(b)); r.end('{}'); }); });
@@ -61,7 +61,7 @@ test('Clips -> SRT -> Clips -> RTMP (ohne Ton) -> Clips in einer ununterbrochene
   await until('Videos bereit', (s) => s.clips.list.filter((c) => c.ready).length === 2);
   const sink = ff('-y', '-listen', '1', '-i', 'rtmp://127.0.0.1:11999/app/ziel', '-c', 'copy', rec);
   await sleep(1000);
-  assert.equal((await act('settings', { target: 'custom', customUrl: 'rtmp://127.0.0.1:11999/app/ziel' })).code, 200);
+  assert.equal((await act('settings', { target: 'custom', customUrl: 'rtmp://127.0.0.1:11999/app/ziel', record: true, recordDir: path.join(dir, 'aufnahmen') })).code, 200);
   assert.equal((await act('stream/start')).code, 200);
   await until('Ausgabe live', (s) => s.output.state === 'live');
   await sleep(6000); // mindestens ein Clipwechsel
@@ -115,6 +115,15 @@ test('Clips -> SRT -> Clips -> RTMP (ohne Ton) -> Clips in einer ununterbrochene
   assert.equal(headers.size, 1, 'Clips und Handy haben dieselbe Formatkennung');
   const dec = spawnSync(FFMPEG, ['-v', 'error', '-i', rec, '-fps_mode', 'passthrough', '-enc_time_base', '1:1000', '-f', 'null', '-']);
   assert.equal(String(dec.stderr).trim(), '', 'Aufnahme ist fehlerfrei dekodierbar');
+
+  const done = await until('Aufnahme fertig', (s) => !s.record.active && !s.record.converting && fs.readdirSync(path.join(dir, 'aufnahmen')).some((f) => f.endsWith('.mp4')));
+  const files = fs.readdirSync(path.join(dir, 'aufnahmen'));
+  assert.equal(files.length, 1, 'eine Datei, keine Reste'); assert.match(files[0], /^Stream Relay [\d -]+\.mp4$/);
+  const mp4 = path.join(dir, 'aufnahmen', files[0]), len = Number(spawnSync(FFPROBE, ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', mp4]).stdout);
+  assert.ok(Math.abs(len - j.packets.reduce((m, p) => Math.max(m, Number(p.dts_time)), 0)) < 5, `Aufnahme ist vollständig (${len} s)`);
+  assert.equal(String(spawnSync(FFMPEG, ['-v', 'error', '-i', mp4, '-fps_mode', 'passthrough', '-enc_time_base', '1:1000', '-f', 'null', '-']).stderr).trim(), '', 'MP4 ist fehlerfrei');
+  if (end.output.startedAt && Date.now() - end.output.startedAt > 60e3) { assert.ok(done.report.phoneMs > 5000); assert.ok(done.report.hiddenMs > 0); }
+  await act('settings', { record: false });
 });
 
 test('Ausgabe verbindet sich nach einem Abbruch selbst neu', async () => {

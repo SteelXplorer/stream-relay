@@ -19,46 +19,68 @@ import { irlProLink, moblinLink } from './links.mjs';
 import { notify, sendPush, StateNotifier } from './push.mjs';
 import { checkLine } from './router.mjs';
 import { checkUpdate, installUpdate, updateStatus, VERSION, watchUpdates } from './update.mjs';
+import { checkDir, defaultRecordDir, recordDir, Recorder } from './record.mjs';
+import { Reports } from './report.mjs';
+import { Chat } from './chat.mjs';
+import { problemReport } from './problem.mjs';
+import { decimal, lang, t } from './i18n.mjs';
 import dgram from 'node:dgram';
 
 const DASHBOARD = `http://localhost:${PORTS.dashboard}`;
 const openInShell = (target) => { if (!process.env.STREAM_RELAY_NO_OPEN) spawn('explorer.exe', [target], { detached: true, stdio: 'ignore' }).on('error', () => {}).unref(); };
 
 if (![FFMPEG, FFPROBE, MEDIAMTX].every((f) => fs.existsSync(f))) {
-  console.error('FFmpeg oder MediaMTX fehlt. Bitte start.bat benutzen oder "npm run setup" ausführen.');
+  console.error(t`FFmpeg oder MediaMTX fehlt. Bitte start.bat benutzen oder "npm run setup" ausführen.`);
   process.exit(1);
 }
 
 const mixer = new Mixer({ nextItem: () => library.next(), stallMs: () => settings.fallbackSeconds * 1000 });
 const output = new Output(mixer, () => settings.bitrate);
 const ingest = new Ingest(mixer);
-const twitch = new Twitch({ onLogin: () => library.sync() });
+const twitch = new Twitch({ onLogin: () => { library.prepareStandby().catch(() => {}); library.sync(); } });
 const library = new Library(twitch, () => mixer.refresh());
+const recorder = new Recorder(mixer, (why) => notify(t`Aufnahme beendet`, why, { urgent: true, tag: 'warning' }));
+const reports = new Reports();
 
-mixer.on('switch', (to, why) => log(to === 'live' ? 'ok' : 'warn', `${to === 'live' ? 'Handy-Bild ist auf Sendung' : settings.clips ? 'Clips sind auf Sendung' : 'Handy-Bild ist aus'} (${why})`));
-mixer.on('fileError', (item, e) => { library.markBroken(item.id, 'Datei nicht lesbar'); log('warn', `„${item.title}“ nicht abspielbar: ${e.message}`); });
+mixer.on('switch', (to, why) => log(to === 'live' ? 'ok' : 'warn', `${to === 'live' ? t`Handy-Bild ist auf Sendung` : settings.clips ? t`Clips sind auf Sendung` : t`Handy-Bild ist aus`} (${why})`));
+mixer.on('fileError', (item, e) => { library.markBroken(item.id, t`Datei nicht lesbar`); log('warn', t`„${item.title}“ nicht abspielbar: ${e.message}`); });
 
 // --- Live gehen -------------------------------------------------------------
+let recordTried = false; // nach einem Fehler erst beim nächsten Stream wieder aufnehmen
 let wentAway = 0, armed = true, lastPhone = Date.now();
 
 function startStream() {
   if (output.running) return;
-  if (settings.target === 'obs') throw new Error('Das Ziel ist OBS. Live gehst du dort.');
+  if (settings.target === 'obs') throw new Error(t`Das Ziel ist OBS. Live gehst du dort.`);
   if (settings.target === 'custom') {
-    if (!settings.customUrl) throw new Error('Bitte in den Einstellungen eine Ziel-Adresse eintragen.');
+    if (!settings.customUrl) throw new Error(t`Bitte in den Einstellungen eine Ziel-Adresse eintragen.`);
     output.start(async () => settings.customUrl);
   } else {
-    if (!twitch.user) throw new Error('Bitte zuerst bei Twitch anmelden.');
+    if (!twitch.user) throw new Error(t`Bitte zuerst bei Twitch anmelden.`);
     output.start(() => twitch.ingestUrl(settings.testMode));
   }
   lastPhone = Date.now();
-  log('info', settings.target === 'twitch' && settings.testMode ? 'Testübertragung startet (nicht öffentlich)' : 'Stream startet');
+  log('info', settings.target === 'twitch' && settings.testMode ? t`Testübertragung startet (nicht öffentlich)` : t`Stream startet`);
 }
 async function stopStream(reason) {
   if (!output.running) return;
-  log('info', `Stream beendet${reason ? ` (${reason})` : ''}`);
+  log('info', t`Stream beendet${reason ? ` (${reason})` : ''}`);
   await output.stop();
 }
+
+// --- Steuerung aus dem Twitch-Chat ----------------------------------------------
+const chat = new Chat({ twitch, run: async (cmd) => {
+  if (cmd === 'clips') { mixer.setMode('clips'); return settings.clips ? t`Kamera ausgeblendet, es laufen Clips.` : t`Kamera ausgeblendet.`; }
+  if (cmd === 'camera') { mixer.setMode('auto'); return ingest.info.connected ? t`Das Handybild kommt gleich zurück.` : t`Das Handybild erscheint, sobald das Handy sendet.`; }
+  if (cmd === 'skip') { if (mixer.active === 'live') return t`Gerade ist das Handybild zu sehen.`; mixer.skip(); return t`Nächster Clip.`; }
+  if (cmd === 'live') { if (output.running) return t`Der Stream läuft schon.`; armed = false; startStream(); return t`Stream startet.`; }
+  if (cmd === 'stop') { if (!output.running) return t`Es läuft kein Stream.`; armed = false; await stopStream(t`per Chat`); return t`Stream beendet.`; }
+  const p = ingest.info;
+  const phone = !p.connected ? t`Handy nicht verbunden` : p.weak ? t`Handysignal zu schwach: ${decimal(p.kbps / 1000)} Mbit/s` : t`Handy: ${decimal(p.kbps / 1000)} Mbit/s`;
+  return `${phone}, ${mixer.active === 'live' ? t`im Bild ist die Kamera` : t`im Bild sind Clips`}.`;
+} });
+setInterval(() => chat.check(), 2000).unref();
+
 const notifier = new StateNotifier();
 /** Zustand aus Sicht der Zuschauer; null, solange es nichts zu melden gibt. */
 function streamState() {
@@ -71,17 +93,22 @@ function streamState() {
 }
 setInterval(() => {
   notifier.update(streamState(), Date.now());
+  reports.tick({ running: output.running, view: mixer.active === 'live' ? 'live' : mixer.mode === 'clips' ? 'hidden' : mixer.weak ? 'weak' : 'lost',
+    phone: ingest.info, viewers: twitch.live?.viewers, reconnects: output.reconnects, test: settings.target === 'twitch' && settings.testMode }, Date.now());
+  const wantRecord = settings.record && output.running;
+  if (!output.running) recordTried = false;
+  if (wantRecord && !recorder.active && !recordTried) { recordTried = true; recorder.start(); } else if (!wantRecord && recorder.active) { recordTried = false; recorder.stop(); }
   const now = Date.now(), phone = ingest.info.connected && mixer.liveHealthy;
   if (phone) { lastPhone = now; wentAway = 0; } else wentAway ||= now;
   // Nach manuellem Stopp erst wieder automatisch starten, wenn das Handy eine Minute weg war
   if (!phone && now - wentAway > 60e3) armed = true;
   if (settings.autoStart && settings.target !== 'obs' && armed && phone && !output.running) {
     armed = false;
-    try { startStream(); } catch (e) { log('error', `Automatischer Start: ${e.message}`); }
+    try { startStream(); } catch (e) { log('error', t`Automatischer Start: ${e.message}`); }
   }
   if (settings.autoStopMinutes && output.running && now - lastPhone > settings.autoStopMinutes * 60e3) {
-    stopStream(`${settings.autoStopMinutes} min kein Signal vom Handy`);
-    notify('Stream wurde beendet', `${settings.autoStopMinutes} Minuten lang kam kein Signal vom Handy.`, { urgent: true, tag: 'stop_button' });
+    stopStream(t`${settings.autoStopMinutes} min kein Signal vom Handy`);
+    notify(t`Stream wurde beendet`, t`${settings.autoStopMinutes} Minuten lang kam kein Signal vom Handy.`, { urgent: true, tag: 'stop_button' });
   }
 }, 1000);
 
@@ -101,6 +128,12 @@ function preview() {
   }).finally(() => { shooting = null; }));
 }
 
+/** Vorschau des Pausenbilds für die Einstellungen */
+const still = (file) => new Promise((ok) => {
+  const out = [], p = spawn(FFMPEG, ['-hide_banner', '-loglevel', 'error', '-nostdin', '-i', file, '-frames:v', '1', '-vf', 'scale=640:-2', '-q:v', '4', '-f', 'mjpeg', 'pipe:1'], { windowsHide: true, stdio: ['ignore', 'pipe', 'ignore'] });
+  p.stdout.on('data', (d) => out.push(d)); p.on('error', () => ok(null)); p.on('close', () => ok(out.length ? Buffer.concat(out) : null));
+});
+
 // --- Einrichtung ---------------------------------------------------------------
 const setup = { line: null, firewall: null, firewallError: '', publicIp: '' };
 const STORES = { ios: 'https://apps.apple.com/app/moblin/id6466745933', android: 'https://play.google.com/store/apps/details?id=app.irlpro.android' };
@@ -119,11 +152,11 @@ function link(q) {
   const kind = q.get('kind'), host = q.get('host') || '';
   if (Object.hasOwn(STORES, kind)) return STORES[kind];
   if (kind === 'push') return `ntfy://ntfy.sh/${settings.pushTopic}?display=Stream+Relay`;
-  if (!/^[a-z0-9.-]{1,253}$/i.test(host)) throw new Error('Ungültige Adresse');
+  if (!/^[a-z0-9.-]{1,253}$/i.test(host)) throw new Error(t`Ungültige Adresse`);
   if (kind === 'reach') return `http://${host}:${PORTS.rtmp}`;
   if (kind === 'moblin') return moblinLink(host, PORTS.srt, ingest.path);
   if (kind === 'irlpro') return irlProLink(host, PORTS.srt, ingest.path);
-  throw new Error('Unbekannter Link');
+  throw new Error(t`Unbekannter Link`);
 }
 async function firewall(fn) {
   setup.firewallError = '';
@@ -138,6 +171,7 @@ function addresses() {
     .sort((a, b) => (b.ip === mainIp) - (a.ip === mainIp));
 }
 const tailscaleIp = () => addresses().find((a) => /tailscale/i.test(a.name))?.ip ?? null;
+const standbyId = () => /standby-(\w+-\w+)\.flv$/.exec(library.standby)?.[1];
 const status = () => ({
   now: Date.now(),
   output: {
@@ -150,6 +184,7 @@ const status = () => ({
   connect: { addresses: addresses(), tailscale: tailscaleIp(), rtmp: PORTS.rtmp, srt: PORTS.srt, key: settings.ingestKey, path: ingest.path },
   twitch: twitch.status,
   setup, about: about(), version: VERSION, update: updateStatus(),
+  chat: chat.status, record: { ...recorder.status, defaultDir: defaultRecordDir() }, report: reports.last, standby: { own: library.ownStandby, version: library.standby && standbyId() }, lang: lang(),
   clips: { list: library.list, busy: library.busy, error: library.error, syncedAt: library.syncedAt, folder: OWN },
   settings: { ...settings, ingestKey: undefined }, encoder: encoderName(), log: recent(),
 });
@@ -161,38 +196,49 @@ const actions = {
   // Nur auf Knopfdruck: ipify.org sieht dabei nichts außer der Adresse selbst
   publicip: async () => {
     const ip = await fetch('https://api.ipify.org', { signal: AbortSignal.timeout(8000) }).then((r) => r.text()).catch(() => '');
-    if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) throw new Error('Die öffentliche Adresse ließ sich nicht ermitteln.');
+    if (!/^\d{1,3}(\.\d{1,3}){3}$/.test(ip)) throw new Error(t`Die öffentliche Adresse ließ sich nicht ermitteln.`);
     setup.publicIp = ip;
   },
   'update/check': () => checkUpdate(),
-  'update/install': () => installUpdate(() => (output.running ? 'Beende zuerst den Stream.' : settings.target === 'obs' && obs.viewers ? 'OBS zeigt gerade dein Bild. Schließe zuerst OBS.' : '')),
-  quit: () => { log('info', 'Stream Relay wird beendet'); setTimeout(shutdown, 300); }, // erst antworten, dann beenden
+  'update/install': () => installUpdate(() => (output.running ? t`Beende zuerst den Stream.` : settings.target === 'obs' && obs.viewers ? t`OBS zeigt gerade dein Bild. Schließe zuerst OBS.` : '')),
+  quit: () => { log('info', t`Stream Relay wird beendet`); setTimeout(shutdown, 300); }, // erst antworten, dann beenden
   'stream/start': () => { armed = false; startStream(); },
   'stream/stop': async () => { armed = false; await stopStream(); },
-  mode: ({ mode }) => { if (!['auto', 'clips'].includes(mode)) throw new Error('Unbekannter Modus'); mixer.setMode(mode); },
+  mode: ({ mode }) => { if (!['auto', 'clips'].includes(mode)) throw new Error(t`Unbekannter Modus`); mixer.setMode(mode); },
   skip: () => mixer.skip(),
-  'key/new': () => { newIngestKey(); ingest.restartServer(); log('info', 'Neuer Empfangsschlüssel erstellt. Bitte auch in der Handy-App ändern.'); },
-  'twitch/login': () => twitch.login(),
+  'key/new': () => { newIngestKey(); ingest.restartServer(); log('info', t`Neuer Empfangsschlüssel erstellt. Bitte auch in der Handy-App ändern.`); },
+  'twitch/login': ({ extra } = {}) => twitch.login(!!extra || settings.chat),
+  'twitch/channel': () => twitch.loadChannel(),
+  'twitch/channel/set': (c) => twitch.setChannel(c),
+  'record/folder': () => { checkDir(recordDir()); openInShell(recordDir()); },
   'twitch/cancel': () => twitch.cancel(),
   'twitch/logout': async () => { if (settings.target === 'twitch') await stopStream('abgemeldet'); await twitch.logout(); },
   'twitch/client': async ({ id }) => { const old = clientId(); setClientId(id?.trim?.()); if (old !== clientId() && twitch.user) await twitch.logout(); },
-  'push/test': () => sendPush('Test von Stream Relay', 'Push-Nachrichten funktionieren.', { tag: 'white_check_mark' }),
+  'push/test': () => sendPush(t`Test von Stream Relay`, t`Push-Nachrichten funktionieren.`, { tag: 'white_check_mark' }),
   'clips/sync': () => { library.sync(); },
   'clips/exclude': ({ id, excluded }) => library.setExcluded(id, !!excluded),
   'clips/folder': () => openInShell(OWN),
   settings: async (patch) => {
-    if (output.running && ['target', 'customUrl', 'testMode'].some((k) => k in patch && patch[k] !== settings[k])) throw new Error('Ziel und Testmodus lassen sich nur ändern, wenn der Stream aus ist.');
-    if ('pushTopic' in patch) throw new Error('Das Thema wird automatisch vergeben.');
-    if ('ingestKey' in patch) throw new Error('Der Schlüssel wird über „Neuer Schlüssel“ geändert.');
+    if (output.running && ['target', 'customUrl', 'testMode'].some((k) => k in patch && patch[k] !== settings[k])) throw new Error(t`Ziel und Testmodus lassen sich nur ändern, wenn der Stream aus ist.`);
+    if ('pushTopic' in patch) throw new Error(t`Das Thema wird automatisch vergeben.`);
+    if ('ingestKey' in patch) throw new Error(t`Der Schlüssel wird über „Neuer Schlüssel“ geändert.`);
+    if ('recordDir' in patch && patch.recordDir !== settings.recordDir) {
+      if (recorder.active) throw new Error(t`Der Ordner lässt sich erst nach der Aufnahme ändern.`);
+      if (patch.recordDir) checkDir(String(patch.recordDir));
+    }
     const changed = updateSettings(patch);
+    if (changed.includes('chat')) chat.check();
+    if (changed.includes('record')) recordTried = false;
+    if (['standbyImage', 'standbyText', 'language'].some((k) => changed.includes(k))) library.prepareStandby().catch((e) => log('error', t`Pausenbild: ${e.message}`));
+    if (changed.includes('language')) library.sync({ fetchTwitch: false });
     if (['height', 'fps', 'bitrate'].some((k) => changed.includes(k))) {
-      log('info', 'Neues Bildformat: Clips werden neu vorbereitet');
+      log('info', t`Neues Bildformat: Clips werden neu vorbereitet`);
       library.items = []; library.standby = null;
       await library.prepareStandby();
       mixer.refresh({ restart: true }); ingest.restartLive(); output.restart();
       library.sync({ fetchTwitch: changed.some((k) => k.startsWith('clip')) });
     } else if (changed.includes('clips')) {
-      log('info', settings.clips ? 'Clips eingeschaltet' : 'Clips ausgeschaltet');
+      log('info', settings.clips ? t`Clips eingeschaltet` : t`Clips ausgeschaltet`);
       mixer.refresh();
       if (!settings.clips) mixer.skip();
     } else if (['clipCount', 'clipDays', 'clipSource'].some((k) => changed.includes(k))) library.sync();
@@ -200,19 +246,30 @@ const actions = {
   },
 };
 
-const server = createServer({ status, preview, live: (res, headers, forObs) => streamLive(mixer, res, headers, forObs), link, qr: (q) => qrSvg(link(q)), actions });
+const server = createServer({ status, preview, live: (res, headers, forObs) => streamLive(mixer, res, headers, forObs), link, qr: (q) => qrSvg(link(q)), actions,
+  data: {
+    categories: async (q) => ({ type: 'application/json; charset=utf-8', body: await twitch.categories(q.get('q')) }),
+    problem: () => ({ type: 'text/plain; charset=utf-8', body: problemReport(status(), [os.userInfo().username, twitch.user?.name, twitch.user?.login, twitch.user?.id, settings.ingestKey, settings.pushTopic]) }),
+    'standby.jpg': async () => ({ type: 'image/jpeg', body: library.standby ? await still(library.standby) : null }),
+  },
+  uploads: {
+    'standby/image': async (data) => { await library.setStandbyImage(data); updateSettings({ standbyImage: 'own' }); await library.prepareStandby(); },
+  },
+});
 server.on('error', (e) => {
-  if (e.code === 'EADDRINUSE') { console.log(`Stream Relay läuft bereits: ${DASHBOARD}`); openInShell(DASHBOARD); setTimeout(() => process.exit(0), 500); } else throw e;
+  if (e.code === 'EADDRINUSE') { console.log(t`Stream Relay läuft bereits: ${DASHBOARD}`); openInShell(DASHBOARD); setTimeout(() => process.exit(0), 500); } else throw e;
 });
 server.listen(PORTS.dashboard, '127.0.0.1', async () => {
-  log('info', `Dashboard: ${DASHBOARD}`);
+  log('info', t`Dashboard: ${DASHBOARD}`);
   if (!process.env.STREAM_RELAY_NO_BROWSER) openInShell(DASHBOARD);
   watchUpdates(() => settings.updateCheck);
   await detectEncoder();
-  await library.prepareStandby().catch((e) => log('error', `Pausenbild: ${e.message}`));
+  await library.prepareStandby().catch((e) => log('error', t`Pausenbild: ${e.message}`));
   mixer.start();
   ingest.start();
   await twitch.init();
+  library.prepareStandby().catch(() => {}); // jetzt ist das Profilbild bekannt
+  recorder.finishOld();
   library.sync();
   setInterval(() => library.sync(), 6 * 3600e3);
 });
@@ -222,6 +279,7 @@ async function shutdown() {
   if (closing) return;
   closing = true;
   await output.stop();
+  reports.finish(); await recorder.stop();
   ingest.stop(); mixer.stop();
   process.exit(0);
 }

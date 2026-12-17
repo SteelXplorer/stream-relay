@@ -15,5 +15,6 @@ export const MEDIAMTX = exe('mediamtx');
 export const DATA = process.env.STREAM_RELAY_DATA || path.join(os.homedir(), '.stream-relay');
 export const CLIPS = path.join(DATA, 'clips');
 export const CACHE = path.join(DATA, 'cache');
+export const STANDBY = path.join(DATA, 'pausenbild');
 export const OWN = path.join(DATA, 'eigene-videos');
-for (const d of [DATA, CLIPS, CACHE, OWN]) fs.mkdirSync(d, { recursive: true });
+for (const d of [DATA, CLIPS, CACHE, STANDBY, OWN]) fs.mkdirSync(d, { recursive: true });
