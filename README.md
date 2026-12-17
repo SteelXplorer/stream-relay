@@ -14,15 +14,9 @@ Zum Beenden oben rechts im Dashboard auf „Beenden“ klicken. Ein laufender St
 
 Fragt die Windows-Firewall nach **mediamtx**, erlaube den Zugriff für private Netzwerke. Sonst kommt das Handy nicht durch.
 
-## Einmalig: Twitch-App anlegen
+## Bei Twitch anmelden
 
-Das macht nur die Person, die das Programm verteilt.
-
-1. Auf <https://dev.twitch.tv/console/apps/create> eine App anlegen (dafür verlangt Twitch Zwei-Faktor-Anmeldung).
-2. Weiterleitungs-URL: `http://localhost`, Client-Typ: **Öffentlich**.
-3. Die Client-ID im Dashboard eintragen. Sie landet in `app-config.json` und ist nicht geheim.
-
-Danach klickt jeder nur noch auf „Mit Twitch anmelden“ und bestätigt den Code. Das Programm bekommt zwei Rechte: Stream-Schlüssel lesen und Clips verwalten. Das zweite verlangt Twitch für den Clip-Download; verändert oder gelöscht wird nichts.
+Klicke auf „Mit Twitch anmelden“ und bestätige den Code. Das Programm bekommt zwei Rechte: Stream-Schlüssel lesen und Clips verwalten. Das zweite verlangt Twitch für den Clip-Download; verändert oder gelöscht wird nichts.
 
 ## Handy einrichten
 
@@ -62,7 +56,7 @@ Das erstellt `release\StreamRelay-Setup.exe` (Installer) und `release\StreamRela
 
 ## Für Entwickler
 
-`npm test` prüft Empfang, Umschalten und Wiederverbinden mit echten Streams, nur lokal. Es werden keine npm-Pakete verwendet.
+`npm test` prüft Empfang, Umschalten und Wiederverbinden mit echten Streams, nur lokal. Es werden keine npm-Pakete verwendet. Wer eine eigene Variante verteilt, trägt in `app-config.json` bitte eine eigene Twitch-Client-ID ein.
 
 | Datei | Aufgabe |
 |---|---|
