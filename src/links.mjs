@@ -7,6 +7,10 @@ export function moblinLink(host, port, streamPath) {
   };
   return `moblin://?${encodeURI(JSON.stringify({ streams: [stream] }))}`;
 }
+/** Nur die Fernsteuerung von Moblin: Moblin meldet sich dort mit Akku, WLAN und Ort. Streams bleiben unverändert. */
+export function moblinRemoteLink(url, password) {
+  return `moblin://?${encodeURI(JSON.stringify({ remoteControl: { streamer: { enabled: true, url }, password } }))}`;
+}
 /** Format „Larix Grove“: https://softvelum.com/larix/grove/. overwrite ersetzt die Verbindung gleichen Namens. */
 export function irlProLink(host, port, streamPath) {
   const values = {

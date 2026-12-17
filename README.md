@@ -39,6 +39,17 @@ Einschaltbar in den Einstellungen. Schreib dann in deinen eigenen Twitch-Chat:
 
 Nur du und, wenn du es erlaubst, deine Mods können das. Die Antworten kommen von deinem eigenen Konto.
 
+Diese Befehle darf jeder im Chat nutzen, jeder höchstens alle 30 Sekunden:
+
+| Befehl | Antwort |
+|---|---|
+| `!uptime` | wie lange der Stream schon läuft |
+| `!bitrate` | wie viel vom Handy kommt und zu Twitch geht |
+| `!clipliste` | die letzten drei Twitch-Clips aus den Momenten |
+| `!akku`, `!wo` | Akku und Ort vom Handy, nur wenn unter „Handy“ eingeschaltet |
+
+Eigene Befehle mit fester Antwort, etwa `!discord` oder `!setup`, legst du unter „Chat“ an.
+
 ## Handy einrichten
 
 Beim ersten Start führt dich ein Assistent durch Twitch-Anmeldung, App, Netzwerk und Verbindungstest. Später öffnest du ihn im Dashboard unter „Handy“ mit „Assistent starten“. Er zeigt die richtige IP-Adresse an und kann die Windows-Firewall freigeben (Windows fragt dabei nach Administratorrechten).
@@ -69,6 +80,9 @@ Empfohlene Apps, beide kostenlos: **Moblin** (iPhone, Einrichtung per QR-Code) u
 - **Pausenbild:** Ist kein Clip bereit, läuft dein Twitch-Profilbild mit „Gleich geht es weiter“. Unter „Clips“ änderst du den Text oder nimmst ein eigenes Bild.
 - **Aufnahme:** Auf Wunsch wird jeder Stream als MP4 auf deinem PC gespeichert. Aufgenommen wird genau das, was auch gesendet wird, bei 5000 kbit/s etwa 2,3 GB pro Stunde.
 - **Bericht:** Nach jedem Stream ab einer Minute zeigt das Dashboard Dauer, Ausfälle, Signalstärke, Warnungen und den Verlauf von Upload, Verbindung und Auslastung.
+- **Handy-Infos:** Unter „Handy“ einschaltbar. Moblin (iPhone) meldet Akku, WLAN und auf Wunsch Stadt und Land, eingerichtet per QR-Code. Bei Android schickt die kostenlose App MacroDroid den Akkustand, optional. Unter 15 Prozent warnt das Dashboard. Für OBS gibt es eine Overlay-Adresse mit Ort und Akku. Unterwegs mit Portfreigabe zusätzlich **8891 TCP** weiterleiten.
+- **OBS-Szene bei Ausfall:** Wer über OBS streamt, kann eine Szene wählen, auf die Stream Relay umschaltet, solange das Handybild fehlt. Danach geht es zurück zur vorigen Szene.
+- **Untertitel für Shorts:** Auf Wunsch schreibt [Whisper](https://github.com/ggml-org/whisper.cpp) mit, komplett auf deinem PC, schneller mit NVIDIA-Grafikkarte. Programm und Sprachmodell (etwa 0,3 GB, mit NVIDIA etwa 1,3 GB) werden erst beim Einschalten geladen und per SHA-256 geprüft.
 - **Momente:** Unter „Momente“ sicherst du während des Streams die letzten 30 Sekunden und die 10 danach als Video, per Knopf, über das Symbol neben der Uhr oder mit `!clip` im Chat (du und deine Mods). Auf Wunsch erkennt Stream Relay einen Ansturm im Chat selbst (Emotes, Lacher wie KEKW und Rufe wie „clip it“, keine normalen Nachrichten), erstellt zusätzlich einen Twitch-Clip und macht daraus ein Short im Hochformat (1080 × 1920) für TikTok, Reels und YouTube Shorts. Die Videos liegen in `Videos\Stream Relay\Momente`.
 - **Zustand:** Der Bereich „Zustand“ zeigt Upload, Antwortzeit des Twitch-Servers, Auslastung von Prozessor, Grafikkarte und Speicher, ob Twitch dich als live führt und, wenn du es einschaltest, verlorene Bilder in OBS (über den WebSocket-Server von OBS). Wird es eng, warnt Stream Relay im Dashboard, am Symbol neben der Uhr und per Push-Nachricht.
 - **Etwas klappt nicht?** In den Einstellungen unter „Bericht erstellen“ bekommst du alles Wichtige für die Fehlersuche als Text, ohne Schlüssel, Namen und Adressen. Verschickt wird er nur von dir selbst.
@@ -78,7 +92,9 @@ Empfohlene Apps, beide kostenlos: **Moblin** (iPhone, Einrichtung per QR-Code) u
 
 **Der Ersteller bekommt keine Daten von dir.** Stream Relay hat keinen eigenen Server und sendet keine Nutzungsstatistik. SteelXplorer sieht also weder deinen Stream-Schlüssel noch deine Clips, dein Bild oder ob du das Programm benutzt.
 
-Einzige Ausnahme, nur wenn du zustimmst: Nach der ersten Twitch-Anmeldung fragt Stream Relay einmal, ob SteelXplorer deinen Twitch-Namen erfahren darf, um mal in deinem Chat vorbeizuschauen. „Nein“ ist vorausgewählt. Bei „Ja“ gehen einmalig dein Anzeigename und die Adresse deines Kanals an einen Discord-Kanal von SteelXplorer, sonst nichts. Ändern lässt sich das unter Einstellungen → Twitch-Konto.
+Ausnahmen, nur wenn du zustimmst: Nach der ersten Twitch-Anmeldung fragt Stream Relay einmal, ob SteelXplorer deinen Twitch-Namen erfahren darf, um mal in deinem Chat vorbeizuschauen. „Nein“ ist vorausgewählt. Bei „Ja“ gehen einmalig dein Anzeigename und die Adresse deines Kanals an einen Discord-Kanal von SteelXplorer, sonst nichts. Ändern lässt sich das unter Einstellungen → Twitch-Konto.
+
+Nach einem Absturz fragt Stream Relay beim nächsten Start, ob der Problembericht an SteelXplorer gehen darf. Schlüssel, Namen und Adressen sind daraus entfernt, du kannst ihn vorher ansehen. Unter Einstellungen lässt sich „Immer“ oder „Nie“ festlegen.
 
 Twitch-Anmeldung, Einstellungen, Clips, Berichte und Aufnahmen liegen nur auf deinem PC, die Aufnahmen im Ordner „Videos“, alles andere unter `C:\Users\<Name>\.stream-relay`. Die Anmeldung ist dort nicht verschlüsselt. Gib den Ordner deshalb nie weiter.
 
@@ -87,9 +103,10 @@ Verbindungen ins Internet gibt es nur zu diesen Diensten:
 | Dienst | Wofür |
 |---|---|
 | Twitch | Anmeldung, Profilbild, Clips und dein Stream. Nur wenn du es erlaubst: Titel, Kategorie, Chat und neue Clips. Während des Streams und solange „Zustand“ offen ist, alle 5 Sekunden ein leerer Verbindungsaufbau, um die Antwortzeit zu messen |
-| GitHub | FFmpeg und MediaMTX beim Einrichten laden, nach neuen Versionen suchen (abschaltbar) |
+| GitHub | FFmpeg und MediaMTX beim Einrichten laden, nach neuen Versionen suchen (abschaltbar), Whisper nur für Untertitel |
 | ntfy.sh | Push-Nachrichten, nur wenn du sie einschaltest |
-| Discord | Einmalig dein Twitch-Name an SteelXplorer, nur wenn du zustimmst |
+| Discord | Einmalig dein Twitch-Name an SteelXplorer und Absturzberichte, jeweils nur wenn du zustimmst |
+| Hugging Face | Sprachmodell für Untertitel, nur wenn du sie einschaltest |
 | ipify.org | deine öffentliche IP-Adresse, nur wenn du auf „Adresse ermitteln“ klickst |
 | Eigene Adresse | dein Stream, nur wenn du sie als Ziel einträgst |
 
@@ -99,7 +116,7 @@ Den Zugriff auf dein Twitch-Konto kannst du jederzeit in den [Twitch-Einstellung
 
 `npm test` prüft Empfang, Umschalten und Wiederverbinden mit echten Streams, nur lokal. Es werden keine npm-Pakete verwendet. Wer eine eigene Variante verteilt, trägt in `app-config.json` bitte eine eigene Twitch-Client-ID ein.
 
-`npm run release` baut das ZIP und, wenn [Inno Setup](https://jrsoftware.org/isinfo.php) unter `tools\InnoSetup` liegt, auch den Installer.
+`npm run release` baut das ZIP und, wenn [Inno Setup](https://jrsoftware.org/isinfo.php) unter `tools\InnoSetup` liegt, auch den Installer. Signiert wird, wenn `SIGN_THUMBPRINT` (Zertifikat im Windows-Speicher oder auf einem Token) oder `SIGN_PFX` und `SIGN_PASSWORD` gesetzt sind; `signtool.exe` aus dem Windows SDK wird selbst gefunden oder über `SIGN_TOOL` angegeben, der Zeitstempeldienst über `SIGN_TIMESTAMP`.
 
 | Datei | Aufgabe |
 |---|---|

@@ -7,7 +7,7 @@ import { spawn } from 'node:child_process';
 import { DATA, FFMPEG } from './paths.mjs';
 import { readJson, settings, writeJson } from './config.mjs';
 import { AUDIO, encodeTag, FLV_HEADER, isConfig, isKey, VIDEO } from './flv.mjs';
-import { runFfmpeg } from './encoder.mjs';
+import { probe, runFfmpeg } from './encoder.mjs';
 import { recordDir } from './record.mjs';
 import { log } from './log.mjs';
 import { t } from './i18n.mjs';
@@ -54,9 +54,13 @@ const LAYOUTS = {
   blur: '[0:v]split[a][b];[a]scale=1080:1920:force_original_aspect_ratio=increase,crop=1080:1920,boxblur=24:2,eq=brightness=-0.08[bg];[b]scale=1080:-2[fg];[bg][fg]overlay=(W-w)/2:(H-h)/2,setsar=1,format=yuv420p[v]',
   crop: '[0:v]scale=-2:1920,crop=1080:1920,setsar=1,format=yuv420p[v]',
 };
-export function makeShort(input, output, layout = 'blur') {
-  return runFfmpeg(['-y', '-i', input, '-filter_complex', LAYOUTS[layout] ?? LAYOUTS.blur, '-map', '[v]', '-map', '0:a?', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21',
-    '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', '-f', 'mp4', output], { low: true });
+// Große, gut lesbare Untertitel im unteren Drittel (Maße bezogen auf 288 Zeilen Höhe)
+const SUB_STYLE = 'FontName=Arial,FontSize=13,Bold=1,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,BorderStyle=1,Outline=2,Shadow=0,Alignment=2,MarginV=62';
+/** subs: SRT-Datei, wird eingebrannt. ffmpeg läuft dafür in ihrem Ordner, weil Pfade im Filter schwer zu maskieren sind. */
+export function makeShort(input, output, layout = 'blur', subs = '') {
+  const graph = (LAYOUTS[layout] ?? LAYOUTS.blur) + (subs ? `;[v]subtitles=${path.basename(subs)}:force_style='${SUB_STYLE}'[s]` : '');
+  return runFfmpeg(['-y', '-i', input, '-filter_complex', graph, '-map', subs ? '[s]' : '[v]', '-map', '0:a?', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '21',
+    '-c:a', 'aac', '-b:a', '160k', '-movflags', '+faststart', '-f', 'mp4', output], { low: true, cwd: subs ? path.dirname(subs) : undefined });
 }
 
 const p2 = (n) => String(n).padStart(2, '0');
@@ -81,8 +85,8 @@ export class Moments {
   #tags = []; #onAir = false; #hype = new Hype(); #lastAt = 0; #pending = []; #queue = Promise.resolve(); #jobs = new Map();
 
   /** clip(): erstellt den Twitch-Clip und liefert { url } oder null, wenn keiner gewünscht ist */
-  constructor({ mixer, clip = async () => null, file = path.join(DATA, 'momente.json'), dir = () => path.join(recordDir(), 'Momente'), onChange = () => {} }) {
-    Object.assign(this, { mixer, clip, file, dir, onChange });
+  constructor({ mixer, clip = async () => null, file = path.join(DATA, 'momente.json'), dir = () => path.join(recordDir(), 'Momente'), thumbs = path.join(DATA, 'vorschau'), subtitles = async () => '', onChange = () => {} }) {
+    Object.assign(this, { mixer, clip, file, dir, thumbs, subtitles, onChange });
     const l = readJson(file, []);
     this.list = (Array.isArray(l) ? l : []).filter((m) => m && typeof m.id === 'string').map((m) => ({
       ...m, state: m.state === 'saving' ? 'error' : m.state, error: m.state === 'saving' ? t`Wurde nicht fertig gespeichert.` : m.error, shortState: '',
@@ -90,8 +94,8 @@ export class Moments {
     mixer.on('tag', (tag, ts) => this.#keep(tag, ts));
   }
   get status() {
-    return this.list.map(({ id, at, reason, by, count, state, seconds, error, clipUrl, clipError, short, shortState }) =>
-      ({ id, at, reason, by, count, state, seconds, error, clipUrl, clipError, short: !!short, shortState }));
+    return this.list.map(({ id, at, reason, by, count, state, seconds, error, clipUrl, clipError, short, shortState, thumb }) =>
+      ({ id, at, reason, by, count, state, seconds, error, clipUrl, clipError, short: !!short, shortState, thumb: !!thumb }));
   }
   get canCapture() { return settings.moments && this.#onAir && this.#tags.length > 0; }
 
@@ -131,13 +135,32 @@ export class Moments {
     const mark = this.#tags.at(-1).ts;
     this.#pending.push({ m, mark, timer: setTimeout(() => { this.#pending = this.#pending.filter((p) => p.m !== m); this.#cut(m, mark); }, AFTER) });
     const job = Promise.resolve().then(() => this.clip(m)).then((r) => {
-      if (r?.url) { m.clipUrl = r.url; log('ok', t`Twitch-Clip erstellt: ${r.url}`); }
+      if (r?.url) { m.clipUrl = r.url; m.clipId = r.id || ''; log('ok', t`Twitch-Clip erstellt: ${r.url}`); }
       return r;
     }, (e) => { m.clipError = e.message; log('warn', t`Twitch-Clip: ${e.message}`); return null; }).finally(() => { this.#save(); this.onChange(); });
     this.#jobs.set(m.id, job);
     job.finally(() => this.#jobs.delete(m.id));
     this.onChange();
     return m;
+  }
+  /** Clips, die Zuschauer während des Streams auf Twitch erstellt haben, als Moment übernehmen. download(clipId, datei) lädt das Video. */
+  async viewerClips(clips, download) {
+    for (const c of clips) {
+      if (this.list.some((m) => m.clipId === c.id || (m.clipUrl && m.clipUrl.endsWith(`/${c.id}`)))) continue;
+      let id = stamp(c.at).replace(/\D/g, ''); while (this.list.some((m) => m.id === id)) id += '1';
+      const m = { id, at: c.at, reason: 'viewer', by: c.by.slice(0, 40), count: 0, state: 'saving', seconds: 0, error: '', clipUrl: c.url, clipId: c.id, clipError: '', file: '', short: '', shortState: '' };
+      this.list.unshift(m); this.list.sort((a, b) => b.at - a.at); this.#trim(); this.#save(); this.onChange();
+      log('info', t`Clip von ${m.by || t`einem Zuschauer`} wird übernommen`);
+      try {
+        const dir = this.dir(), file = path.join(dir, `Clip ${stamp(c.at)} ${m.by.replace(/[^\w-]/g, '')}.mp4`.replace(/ \.mp4$/, '.mp4'));
+        fs.mkdirSync(dir, { recursive: true });
+        await download(c.id, `${file}.part`);
+        fs.renameSync(`${file}.part`, file);
+        m.file = file; m.seconds = Math.round((await probe(file)).duration);
+        this.#finish(m);
+        if (settings.shortAuto) this.short(m.id);
+      } catch (e) { this.#finish(m, e.message); }
+    }
   }
   /** Wartet auf den Twitch-Clip des Moments (für die Antwort im Chat) */
   twitchClip(id) { return this.#jobs.get(id) ?? Promise.resolve(null); }
@@ -159,7 +182,20 @@ export class Moments {
       if (settings.shortAuto) this.short(m.id);
     } catch (e) { this.#finish(m, e.message); }
   }
-  #finish(m, error = '') { m.state = error ? 'error' : 'ready'; m.error = error; if (error) log('warn', t`Moment nicht gespeichert: ${error}`); this.#save(); this.onChange(); }
+  #finish(m, error = '') {
+    m.state = error ? 'error' : 'ready'; m.error = error;
+    if (error) log('warn', t`Moment nicht gespeichert: ${error}`);
+    this.#save(); this.onChange();
+    if (!error) this.#thumb(m).catch(() => { /* ohne Vorschau geht es auch */ });
+  }
+  /** Vorschaubild aus der Mitte des Moments, für die Liste und den Bericht */
+  thumbFile(id) { return path.join(this.thumbs, `${String(id).replace(/\D/g, '')}.jpg`); }
+  async #thumb(m) {
+    const out = this.thumbFile(m.id);
+    fs.mkdirSync(this.thumbs, { recursive: true });
+    await runFfmpeg(['-ss', String(Math.max(0, (m.seconds || 2) / 2)), '-i', m.file, '-frames:v', '1', '-vf', 'scale=320:-2', '-q:v', '5', '-y', out], { low: true });
+    m.thumb = true; this.#save(); this.onChange();
+  }
 
   /** Hochformat-Video erstellen. Läuft im Hintergrund, eins nach dem anderen. */
   short(id) {
@@ -171,7 +207,9 @@ export class Moments {
       m.shortState = 'busy'; this.onChange();
       const out = m.file.replace(/\.mp4$/, ' Short.mp4'), part = `${out}.part`;
       try {
-        await makeShort(m.file, part, settings.shortLayout);
+        let srt = '';
+        try { srt = await this.subtitles(m.file); } catch (e) { log('warn', t`Untertitel: ${e.message}`); }
+        try { await makeShort(m.file, part, settings.shortLayout, srt); } finally { if (srt) fs.rmSync(srt, { force: true }); }
         fs.renameSync(part, out);
         m.short = out; log('ok', t`Short gespeichert: ${path.basename(out)}`);
       } catch (e) { fs.rmSync(part, { force: true }); m.error = t`Short: ${e.message}`; log('warn', m.error); } finally { m.shortState = ''; this.#save(); this.onChange(); }
@@ -185,9 +223,12 @@ export class Moments {
     return f;
   }
   /** Nur aus der Liste. Die Videos bleiben im Ordner. */
-  remove(id) { const m = this.#find(id); if (m.state === 'saving' || m.shortState) throw new Error(t`Der Moment wird gerade noch gespeichert.`); this.list = this.list.filter((x) => x !== m); this.#save(); this.onChange(); }
+  remove(id) { const m = this.#find(id); if (m.state === 'saving' || m.shortState) throw new Error(t`Der Moment wird gerade noch gespeichert.`); this.list = this.list.filter((x) => x !== m); fs.rmSync(this.thumbFile(m.id), { force: true }); this.#save(); this.onChange(); }
 
   #find(id) { const m = this.list.find((x) => x.id === id); if (!m) throw new Error(t`Moment nicht gefunden.`); return m; }
-  #trim() { this.list.length = Math.min(this.list.length, KEEP); }
+  #trim() {
+    for (const m of this.list.slice(KEEP)) fs.rmSync(this.thumbFile(m.id), { force: true });
+    this.list.length = Math.min(this.list.length, KEEP);
+  }
   #save() { try { writeJson(this.file, this.list.map(({ shortState, ...m }) => m)); } catch (e) { log('warn', e.message); } }
 }

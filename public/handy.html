@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<title>Stream Relay Handy</title>
+<style>
+html, body { margin: 0; background: transparent; overflow: hidden; }
+body { font: 600 34px/1.2 "Segoe UI", system-ui, sans-serif; color: #fff; text-shadow: 0 2px 6px rgb(0 0 0 / .8); padding: 12px 18px; }
+span + span { margin-left: 28px; }
+</style>
+<body><span id="place"></span><span id="battery"></span>
+<script>
+// Browserquelle für OBS: Ort und Akku vom Handy, sobald bekannt. Nichts bekannt: leer.
+const $ = (id) => document.getElementById(id);
+async function tick() {
+  try {
+    const d = await (await fetch('/api/device', { cache: 'no-store' })).json();
+    $('place').textContent = d.city ? `📍 ${[d.city, d.country].filter(Boolean).join(', ')}` : '';
+    $('battery').textContent = d.battery != null ? `${d.charging ? '⚡' : '🔋'} ${d.battery} %` : '';
+  } catch { /* Stream Relay startet gerade neu */ }
+}
+tick(); setInterval(tick, 10000);
+</script>

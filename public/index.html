@@ -64,6 +64,9 @@ button.go { padding: 11px 30px; font-size: 16px; font-weight: 600; } #go { backg
 .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
 
 dialog { background: var(--panel); color: var(--text); border: 1px solid var(--line); border-radius: 14px; padding: 24px 26px; width: min(560px, 92vw); max-height: 86vh; }
+#repOut h3 { margin-top: 22px; }
+.moments img.thumb { width: 96px; height: 54px; object-fit: cover; border-radius: 6px; flex: none; background: var(--raised); }
+.textCmds { display: grid; gap: 8px; margin: 10px 0; } .textCmds .row { flex-wrap: nowrap; } .textCmds input.cmd { width: 150px; flex: none; } .textCmds input.txt { flex: 1; }
 dialog::backdrop { background: #0009; } dialog h2 { font-size: 20px; margin-bottom: 14px; }
 dialog form, .gap { display: grid; gap: 16px; } .end { justify-content: flex-end; margin-top: 18px; }
 textarea { width: 100%; height: 300px; font: 12.5px/1.5 var(--mono); color: inherit; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; resize: vertical; margin-top: 12px; }
@@ -381,9 +384,12 @@ table.vals { width: 100%; border-collapse: collapse; font-size: 13px; font-varia
           <div id="momAllow" class="gap" hidden><p class="muted">Für den Chat und Twitch-Clips braucht Stream Relay bei Twitch zusätzliche Rechte: Chat lesen und antworten, Clips erstellen.</p><button type="button" data-allow class="twitch">Bei Twitch erlauben</button></div>
           <label>Automatisch, wenn der Chat ausrastet<select name="hype"><option value="off">Nie, nur von Hand</option><option value="low">Nur bei großem Ansturm</option><option value="mid">Normal</option><option value="high">Schon bei wenig Chat</option></select></label>
           <p class="muted">Es zählen Emotes, Lacher wie KEKW, LOL oder XD und Rufe wie „clip it“. Normale Nachrichten zählen nicht.</p>
+          <label class="switch"><input name="momentViewers" type="checkbox"><span>Clips von Zuschauern übernehmen<small>Clips, die Zuschauer während des Streams auf Twitch erstellen, landen auch hier und lassen sich als Short exportieren.</small></span></label>
           <label class="switch"><input name="momentTwitch" type="checkbox"><span>Auch als Twitch-Clip<small>Nur, wenn du öffentlich auf Twitch live bist.</small></span></label>
           <label>Hochformat für Shorts<select name="shortLayout"><option value="blur">Ganzes Bild, unscharfer Hintergrund</option><option value="crop">Mitte ausschneiden</option></select></label>
           <label class="switch"><input name="shortAuto" type="checkbox"><span>Short sofort erstellen<small>1080 × 1920 für TikTok, Reels und YouTube Shorts.</small></span></label>
+          <label>Untertitel für Shorts<select name="subtitles"><option value="off">Keine</option><option value="cpu">Mit dem Prozessor</option><option value="nvidia" id="subNvidia">Mit NVIDIA-Grafikkarte, schneller und genauer</option></select></label>
+          <div id="subRow" hidden><p id="subText" class="muted"></p><div class="row"><button type="button" id="subGet">Herunterladen</button><button type="button" id="subStop" class="plain">Abbrechen</button><button type="button" id="subDel" class="plain">Entfernen</button></div></div>
           <dl class="cmds"><dt>!clip</dt><dd>Du und deine Mods sichern einen Moment über den Chat.</dd></dl>
         </div>
       </form>
@@ -404,6 +410,8 @@ table.vals { width: 100%; border-collapse: collapse; font-size: 13px; font-varia
           <ol class="steps"><li>Öffne in OBS „Werkzeuge“ und dann „WebSocket-Server-Einstellungen“. Schalte den Server ein.</li><li>Ist dort „Authentifizierung aktivieren“ an, kopiere das Passwort mit „Verbindungsinformationen anzeigen“ hierher.</li></ol>
           <div class="fields"><label>Port<input name="obsPort" type="number" min="1" max="65535" data-num></label><label>Passwort<input id="obsPass" type="password" autocomplete="off" spellcheck="false"></label></div>
           <div class="row"><button type="button" id="obsPassSave">Passwort speichern</button><span id="obsState" class="muted"></span></div>
+          <label class="gap">Fällt das Handy aus, in OBS umschalten auf<select name="obsFallbackScene" id="obsScene"><option value="">Nicht umschalten</option></select></label>
+          <p class="muted">Kommt das Handybild zurück, schaltet Stream Relay wieder auf die vorige Szene. Nur, wenn du als Ziel OBS nutzt und OBS sendet.</p>
         </div>
       </form>
     </div>
@@ -433,6 +441,37 @@ table.vals { width: 100%; border-collapse: collapse; font-size: 13px; font-varia
           </div>
         </div>
       </div>
+      <form class="panel" data-settings id="devForm">
+        <label class="switch"><input name="phoneInfo" type="checkbox"><span>Akku und Ort vom Handy<small>Zeigt den Akkustand hier und im Chat mit !akku. Warnt, wenn er unter 15 Prozent fällt.</small></span></label>
+        <div id="devOn" class="sub" hidden>
+          <p id="devNow"></p>
+          <label id="devIpLabel">Netzwerk<select id="devIp"></select></label>
+          <h3>iPhone mit Moblin</h3>
+          <div class="split">
+            <ol class="steps">
+              <li>Scanne den Code mit der iPhone-Kamera und tippe auf „In Moblin öffnen“.</li>
+              <li>Bestätige den Import. Deine Stream-Einstellungen bleiben, wie sie sind.</li>
+              <li>Moblin meldet sich ab jetzt von selbst, solange die App offen ist.</li>
+            </ol>
+            <figure><img id="devQr" alt="QR-Code für Handy-Infos in Moblin"><figcaption>Enthält das Passwort für Handy-Infos</figcaption></figure>
+          </div>
+          <details><summary>Lieber von Hand eintragen</summary><p>In Moblin unter „Settings“, „Remote control“ und „Streamer“ einschalten und eintragen:</p><dl id="devMoblin"></dl></details>
+          <details><summary>Android mit MacroDroid (optional)</summary>
+            <p class="muted">IRL Pro gibt den Akkustand nicht weiter. Die kostenlose App MacroDroid kann ihn regelmäßig an Stream Relay schicken. Den Ort gibt es mit Android nicht.</p>
+            <ol class="steps">
+              <li>Installiere <a href="https://play.google.com/store/apps/details?id=com.arlosoft.macrodroid" target="_blank" rel="noreferrer">MacroDroid</a> und lege ein neues Makro an.</li>
+              <li>Auslöser: „Regular Interval“ (regelmäßig), alle 2 Minuten.</li>
+              <li>Aktion: „HTTP Request“, Methode GET, mit dieser Adresse. [battery] ersetzt MacroDroid selbst durch den Akkustand.</li>
+            </ol>
+            <dl id="devAndroid"></dl>
+          </details>
+          <label class="switch gap"><input name="phoneWhere" type="checkbox"><span>Ort zeigen<small>Nur Stadt und Land, wie Moblin sie meldet. Zuschauer fragen mit !wo, in OBS zeigt ihn die Overlay-Adresse unten. Genaue Koordinaten nutzt Stream Relay nicht.</small></span></label>
+          <dl id="devOverlay"></dl>
+          <p id="devFw" class="alert" hidden>Die Windows-Firewall lässt das Handy noch nicht durch.</p>
+          <div class="row" id="devFwRow" hidden><button type="button" id="devFwOpen">Freigeben</button></div>
+          <p class="muted" id="devAway"></p>
+        </div>
+      </form>
       <details class="panel">
         <summary>Zugangsdaten für andere Apps</summary>
         <div class="seg" role="group" aria-label="Protokoll" style="margin-top:16px"><button data-proto="srt" aria-pressed="true">SRT</button><button data-proto="rtmp" aria-pressed="false">RTMP</button></div>
@@ -485,6 +524,17 @@ table.vals { width: 100%; border-collapse: collapse; font-size: 13px; font-varia
             <dt>!live</dt><dd>Stream starten</dd>
             <dt>!stop</dt><dd>Stream beenden, zur Sicherheit zweimal schreiben</dd>
           </dl>
+          <h4 class="gap">Für alle im Chat</h4>
+          <dl class="cmds">
+            <dt>!uptime</dt><dd>Wie lange läuft der Stream schon?</dd>
+            <dt>!bitrate</dt><dd>Wie viel kommt vom Handy und geht zu Twitch?</dd>
+            <dt>!clipliste</dt><dd>Die letzten drei Twitch-Clips aus den Momenten</dd>
+            <dt>!akku, !wo</dt><dd>Akku und Ort vom Handy, wenn unter „Handy“ eingeschaltet</dd>
+          </dl>
+          <h4 class="gap">Eigene Befehle</h4>
+          <p class="muted">Feste Antworten, etwa für !discord oder !setup. Jeder im Chat kann sie nutzen, jeder Befehl höchstens alle 30 Sekunden.</p>
+          <div id="textCmds" class="textCmds"></div>
+          <div class="row"><button type="button" id="textAdd">Befehl hinzufügen</button><button type="button" id="textSave" class="next">Befehle speichern</button></div>
         </div>
       </div>
       <div class="panel">
@@ -528,6 +578,7 @@ table.vals { width: 100%; border-collapse: collapse; font-size: 13px; font-varia
         <div><h3>Etwas klappt nicht?</h3><p class="muted">Der Problembericht hilft bei der Fehlersuche. Schlüssel, Namen und Adressen werden entfernt.</p></div>
         <button id="probOpen">Bericht erstellen</button>
       </div>
+      <form class="panel" id="crashForm" data-settings hidden><label>Nach einem Absturz den Problembericht an den Entwickler senden<select name="crashReports"><option value="ask">Jedes Mal fragen</option><option value="always">Immer, ohne zu fragen</option><option value="never">Nie</option></select></label></form>
       <details class="panel"><summary>Protokoll</summary><ul class="log" id="log"></ul></details>
     </div>
   </section>
@@ -543,6 +594,14 @@ table.vals { width: 100%; border-collapse: collapse; font-size: 13px; font-varia
   <p class="code" id="deviceCode"></p>
   <p class="muted">Sobald du auf Twitch zugestimmt hast, schließt sich dieses Fenster von selbst.</p>
   <div class="row end"><button id="deviceCancel" class="plain">Abbrechen</button><a id="deviceLink" class="btn next" target="_blank" rel="noreferrer">Twitch-Seite öffnen</a></div>
+</dialog>
+<dialog id="crashDlg" aria-labelledby="crashHead">
+  <h2 id="crashHead">Stream Relay ist abgestürzt</h2>
+  <p>Beim letzten Mal ist Stream Relay unerwartet beendet worden. Darf der Problembericht an den Entwickler gehen, damit er den Fehler beheben kann?</p>
+  <p class="muted">Schlüssel, Namen und Adressen sind entfernt. <a id="crashView" href="/api/crash" target="_blank" rel="noreferrer">Bericht ansehen</a></p>
+  <p class="muted" id="crashErr" style="font-family:var(--mono);font-size:12px"></p>
+  <label class="switch"><input id="crashAlways" type="checkbox"><span>Künftig ohne Nachfrage entscheiden<small>Gilt dann auch für spätere Abstürze. Ändern lässt es sich unter Einstellungen.</small></span></label>
+  <div class="row end"><button id="crashNo">Nicht senden</button><button id="crashYes" class="next">Senden</button></div>
 </dialog>
 <dialog id="shareDlg" aria-labelledby="shareHead">
   <h2 id="shareHead">Darf der Entwickler mal vorbeischauen?</h2>
@@ -625,6 +684,12 @@ function render(s) {
   { const d = $('device'); if (tw.pending && !d.open) d.showModal(); else if (!tw.pending && d.open) d.close(); }
   // Einmal nach der Anmeldung fragen, ob der Entwickler den Twitch-Namen erfahren darf. Ohne Antwort wird nichts gesendet.
   $('shareForm').hidden = !s.about.share || !tw.user;
+  if (changed('texts', [JSON.stringify(cfg.chatTexts)])) renderTexts(cfg.chatTexts);
+  // Nach einem Absturz einmal fragen, ob der Bericht an den Entwickler darf
+  $('crashForm').hidden = !s.about.share;
+  if (s.crash && cfg.crashReports === 'ask' && !crashAsked && $('wizard').hidden && !document.querySelector('dialog[open]')) {
+    crashAsked = true; $('crashErr').textContent = s.crash.error; $('crashDlg').showModal();
+  }
   if (s.about.share && tw.user && !cfg.shareAsked && !tw.pending && $('wizard').hidden && !document.querySelector('dialog[open]')) $('shareDlg').showModal();
   if (tw.pending) { $('deviceCode').textContent = tw.pending.code; $('deviceLink').href = tw.pending.uri; }
 
@@ -683,6 +748,7 @@ function render(s) {
   renderMoments(s);
   renderHealth(s);
   renderConnect(s.connect);
+  renderDevice(s);
   renderWizard(s);
   $('clipsHint').textContent = cfg.clips ? t`Laufen, solange das Handy nicht sendet` : toObs ? t`Aus: Die Quelle in OBS ist dann durchsichtig` : t`Aus: Stattdessen erscheint das Pausenbild`;
   $('clipState').textContent = c.busy || c.error || (c.list.length ? t`${c.list.length} in der Rotation, zufällige Reihenfolge` : t`Noch keine Videos. Melde dich bei Twitch an oder lege eigene Videos ab und klicke auf „Neu laden“.`);
@@ -739,7 +805,11 @@ function showReport(r) {
     const li = el('li'), sec = Math.max(1, Math.round(a.ms / 1000));
     li.append(el('span', new Date(a.at).toLocaleTimeString(LOCALE), 'num muted'), el('span', `${S.health.texts[a.id] ?? a.id}, ${sec < 90 ? `${sec} s` : when(a.ms)}`)); warns.append(li);
   }
+  // Momente aus diesem Stream, die spannendsten zuerst: daraus direkt Shorts machen
+  const mine = (S.moments?.list ?? []).filter((x) => x.at >= r.start - 60e3 && x.at <= r.end + 60e3 && x.state !== 'error').sort((a, b) => momentScore(b) - momentScore(a) || b.at - a.at);
+  const moms = el('ul', null, 'clips moments'); moms.replaceChildren(...mine.map(momentItem));
   $('repOut').replaceChildren(...(r.outages.length ? [list] : [el('p', t`Das Handybild lief ohne Ausfall.`, 'good')]), ...(note ? [el('p', note, 'muted')] : []),
+    ...(mine.length ? [el('h3', t`Momente aus diesem Stream`), el('p', t`Die mit dem meisten Chat stehen oben. Mach daraus direkt Shorts.`, 'muted'), moms] : []),
     ...(r.alerts?.length ? [el('h3', t`Warnungen`), warns] : []));
   $('repOut').style.marginTop = '20px';
   $('repDlg').showModal();
@@ -751,7 +821,7 @@ function showReport(r) {
 }
 
 // --- Momente -------------------------------------------------------------------
-const reasonText = (m) => (m.reason === 'hype' ? t`Ansturm im Chat (${m.count} Nachrichten)` : m.reason === 'chat' ? t`!clip von ${m.by}` : t`Von Hand gesichert`);
+const reasonText = (m) => (m.reason === 'viewer' ? t`Clip von ${m.by || t`einem Zuschauer`}` : m.reason === 'hype' ? t`Ansturm im Chat (${m.count} Nachrichten)` : m.reason === 'chat' ? t`!clip von ${m.by}` : t`Von Hand gesichert`);
 function renderMoments(s) {
   const m = s.moments, cfg = s.settings, tw = s.twitch;
   $('momOn').hidden = !cfg.moments;
@@ -759,24 +829,39 @@ function renderMoments(s) {
   $('momAllow').hidden = !tw.user || (tw.canChat && tw.canClip) || !!tw.pending;
   $('momState').textContent = !cfg.moments ? t`Schalte „Momente sichern“ ein. Dann kannst du während des Streams die letzten Sekunden als Video sichern.`
     : !m.list.length ? (m.can ? t`Noch keine Momente. Klicke auf „Moment sichern“ oder schreib !clip in deinen Chat.` : t`Noch keine Momente. Gesichert wird, während du live bist.`) : t`Gespeichert in ${m.dir}`;
+  const w = s.whisper;
+  $('subRow').hidden = cfg.subtitles === 'off';
+  $('subNvidia').disabled = !w.nvidia && cfg.subtitles !== 'nvidia';
+  $('subText').textContent = w.busy.endsWith('-warm') ? t`Whisper wird eingerichtet …` : w.busy ? t`Whisper wird geladen: ${Math.round(w.progress * 100)} %` : w.ready ? t`Bereit. Whisper erkennt die Sprache selbst und läuft nur auf diesem PC.`
+    : w.error ? t`Download fehlgeschlagen: ${w.error}` : t`Whisper fehlt noch. Einmaliger Download: ${num(w.mb / 1000)} GB.`;
+  $('subText').className = w.error && !w.busy ? 'alert' : 'muted';
+  $('subGet').hidden = w.ready || !!w.busy; $('subStop').hidden = !w.busy; $('subDel').hidden = !w.ready || !!w.busy;
   if (!changed('moments', m.list)) return;
-  $('momList').replaceChildren(...m.list.map((x) => {
-    const li = el('li'), d = el('div'), row = el('div', null, 'row');
-    const when = new Date(x.at).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    d.append(el('b', `${when} · ${reasonText(x)}`), el('small', x.state === 'saving' ? t`Wird gespeichert …` : x.error || [t`${x.seconds} s`, x.clipError && t`Kein Twitch-Clip: ${x.clipError}`].filter(Boolean).join(' · ')));
-    const btn = (text, fn, cls = '') => { const b = el('button', text, cls); b.onclick = fn; return b; };
-    if (x.state === 'ready') {
-      row.append(btn(t`Ansehen`, () => act('moments/open', { id: x.id })));
-      if (x.shortState) { const b = btn(x.shortState === 'busy' ? t`Short wird erstellt` : t`Short wartet`, null); b.disabled = true; row.append(b); }
-      else row.append(x.short ? btn(t`Short öffnen`, () => act('moments/open', { id: x.id, what: 'short' })) : btn(t`Short erstellen`, () => act('moments/short', { id: x.id })));
-    }
-    if (x.clipUrl) { const a = el('a', t`Twitch-Clip`, 'btn'); a.href = x.clipUrl; a.target = '_blank'; a.rel = 'noreferrer'; row.append(a); }
-    if (x.state !== 'saving' && !x.shortState) row.append(btn(t`Entfernen`, () => act('moments/remove', { id: x.id }), 'plain'));
-    li.append(d, row); return li;
-  }));
+  $('momList').replaceChildren(...m.list.map(momentItem));
 }
+/** Ein Moment mit Vorschaubild und Knöpfen, für die Liste und den Bericht */
+function momentItem(x) {
+  const li = el('li'), d = el('div'), row = el('div', null, 'row');
+  const when = new Date(x.at).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  if (x.thumb) { const img = el('img', null, 'thumb'); img.src = `/api/moment.jpg?id=${encodeURIComponent(x.id)}`; img.alt = ''; img.loading = 'lazy'; li.append(img); }
+  d.append(el('b', `${when} · ${reasonText(x)}`), el('small', x.state === 'saving' ? t`Wird gespeichert …` : x.error || [t`${x.seconds} s`, x.clipError && t`Kein Twitch-Clip: ${x.clipError}`].filter(Boolean).join(' · ')));
+  const btn = (text, fn, cls = '') => { const b = el('button', text, cls); b.onclick = fn; return b; };
+  if (x.state === 'ready') {
+    row.append(btn(t`Ansehen`, () => act('moments/open', { id: x.id })));
+    if (x.shortState) { const b = btn(x.shortState === 'busy' ? t`Short wird erstellt` : t`Short wartet`, null); b.disabled = true; row.append(b); }
+    else row.append(x.short ? btn(t`Short öffnen`, () => act('moments/open', { id: x.id, what: 'short' })) : btn(t`Short erstellen`, () => act('moments/short', { id: x.id })));
+  }
+  if (x.clipUrl) { const a = el('a', t`Twitch-Clip`, 'btn'); a.href = x.clipUrl; a.target = '_blank'; a.rel = 'noreferrer'; row.append(a); }
+  if (x.state !== 'saving' && !x.shortState) row.append(btn(t`Entfernen`, () => act('moments/remove', { id: x.id }), 'plain'));
+  li.append(d, row); return li;
+}
+/** Reihenfolge im Bericht: zuerst, was den Chat am meisten bewegt hat */
+const momentScore = (x) => (x.reason === 'hype' ? 1000 + x.count : x.reason === 'viewer' ? 500 : x.reason === 'chat' ? 400 : 300);
 $('momCapture').onclick = async () => { if (await act('moments/capture')) toast(t`Moment wird gesichert. Die letzten 30 Sekunden und die nächsten 10 kommen hinein.`); };
 $('momFolder').onclick = () => act('moments/folder');
+$('subGet').onclick = () => act('whisper/install');
+$('subStop').onclick = () => act('whisper/cancel');
+$('subDel').onclick = () => act('whisper/remove', { engine: S.settings.subtitles });
 
 // --- Zustand -------------------------------------------------------------------
 const NS = 'http://www.w3.org/2000/svg';
@@ -864,6 +949,12 @@ function renderHealth(s) {
   if (h.alerts.length) $('hText').textContent = h.alerts.length > 1 ? t`${h.alerts[0].text} (und ${h.alerts.length - 1} weitere)` : h.alerts[0].text;
   $('obsOn').hidden = !cfg.obsWatch;
   $('obsPass').placeholder = cfg.obsPasswordSet ? t`Gespeichert, zum Ändern neu eingeben` : t`Ohne Passwort`;
+  // Szenen aus OBS in die Auswahl; die gespeicherte bleibt wählbar, auch wenn OBS gerade nicht läuft
+  if (changed('obsScenes', [h.obs.scenes, cfg.obsFallbackScene])) {
+    const sel = $('obsScene'), keep = sel.firstElementChild, names = [...new Set([...(h.obs.scenes ?? []), ...(cfg.obsFallbackScene ? [cfg.obsFallbackScene] : [])])];
+    sel.replaceChildren(keep, ...names.map((n) => { const o = el('option', n); o.value = n; return o; }));
+    sel.value = cfg.obsFallbackScene;
+  }
   $('obsState').textContent = !cfg.obsWatch ? '' : h.obs.state === 'on' ? t`Verbunden mit OBS (WebSocket ${h.obs.version})` : h.obs.error || t`Verbindung wird aufgebaut`;
   $('obsState').className = h.obs.state === 'on' ? 'good' : h.obs.state === 'error' ? 'alert' : 'muted';
   for (const b of document.querySelectorAll('[data-range]')) b.setAttribute('aria-pressed', String(Number(b.dataset.range) === range));
@@ -944,6 +1035,38 @@ function renderConnect(c) {
     : [[t`Server-Adresse`, `rtmp://${ip}:${c.rtmp}/live`], [t`Stream-Schlüssel`, c.key, true]]);
   $('reveal').textContent = revealed ? t`Schlüssel verbergen` : t`Schlüssel anzeigen`;
 }
+// --- Handy-Infos: Akku, WLAN, Ort -------------------------------------------------
+let devFwAsked = false;
+function renderDevice(s) {
+  const d = s.device, c = s.connect, cfg = s.settings, fw = s.setup.firewall;
+  $('devOn').hidden = !cfg.phoneInfo;
+  if (!cfg.phoneInfo) return;
+  if (!devFwAsked) { devFwAsked = true; act('firewall/check'); }
+  const away = localStorage.awayHost, list = [...c.addresses, ...(validHost(away || '') ? [{ name: t`Unterwegs`, ip: away }] : [])];
+  if (changed('devIps', list)) {
+    const old = $('devIp').value;
+    $('devIp').replaceChildren(...list.map((a) => { const o = el('option', `${a.name} (${a.ip})`); o.value = a.ip; return o; }));
+    if (c.tailscale && !old) $('devIp').value = c.tailscale;
+    if (list.some((a) => a.ip === old)) $('devIp').value = old;
+    $('devIpLabel').hidden = list.length < 2;
+  }
+  const now = !d.source ? (d.error ? t`Empfang läuft nicht: ${d.error}` : t`Noch keine Daten vom Handy.`)
+    : [d.source === 'moblin' ? 'Moblin' : 'Android', d.battery != null && (d.charging ? t`Akku ${d.battery} %, lädt` : t`Akku ${d.battery} %`), d.wifi && t`WLAN ${d.wifi}`, d.city && [d.flag, [d.city, d.country].filter(Boolean).join(', ')].filter(Boolean).join(' ')].filter(Boolean).join(' · ');
+  $('devNow').textContent = now; $('devNow').className = d.error ? 'alert' : d.source ? (d.battery != null && d.battery < 15 && !d.charging ? 'alert' : 'good') : 'muted';
+  const block = !!fw && !fw.off && fw.phone === false;
+  $('devFw').hidden = $('devFwRow').hidden = !block;
+  $('devAway').textContent = t`Unterwegs: Mit Tailscale klappt es ohne Weiteres. Mit Portfreigabe im Router zusätzlich TCP ${c.phonePort} auf den PC weiterleiten.`;
+  const host = $('devIp').value;
+  if (!changed('devLinks', [host, c.phoneKey, c.phonePort, revealed])) return;
+  if (!validHost(host)) return;
+  $('devQr').src = `/api/qr.svg?kind=moblinRemote&host=${encodeURIComponent(host)}&t=${Date.now()}`;
+  fill('devMoblin', [[t`URL`, `ws://${host}:${c.phonePort}/moblin`], [t`Passwort`, c.phoneKey, true]]);
+  fill('devAndroid', [[t`Adresse`, `http://${host}:${c.phonePort}/android/${c.phoneKey}?akku=[battery]`, true]]);
+  fill('devOverlay', [[t`Browserquelle für OBS`, `${location.origin}/handy`]]);
+}
+$('devIp').onchange = () => render(S);
+$('devFwOpen').onclick = () => act('firewall/open');
+
 function fill(id, rows) {
   $(id).replaceChildren(...rows.map(([name, value, secret]) => {
     const w = el('div'), dd = el('dd'), b = el('button', t`Kopieren`, 'plain');
@@ -1093,6 +1216,30 @@ $('quit').onclick = async () => {
 };
 $('logout').onclick = () => act('twitch/logout');
 $('deviceCancel').onclick = () => act('twitch/cancel');
+// Eigene Chat-Befehle: Zeilen aus Name und Antwort, gespeichert erst mit „Befehle speichern“
+let textDirty = false, crashAsked = false;
+const crashAnswer = async (yes) => {
+  const always = $('crashAlways').checked; $('crashDlg').close();
+  if (yes) { if (await act('crash/send', { always })) toast(t`Danke! Der Bericht ist beim Entwickler.`); } else await act('crash/drop', { never: always });
+};
+$('crashYes').onclick = () => crashAnswer(true); $('crashNo').onclick = () => crashAnswer(false);
+$('crashDlg').oncancel = (e) => { e.preventDefault(); $('crashDlg').close(); };
+function textRow(x = { cmd: '', text: '' }) {
+  const row = el('div', '', 'row'), c = el('input'), v = el('input'), del = el('button', t`Entfernen`, 'plain');
+  c.className = 'cmd'; c.placeholder = t`!befehl`; c.value = x.cmd ? `!${x.cmd}` : ''; c.maxLength = 21; c.setAttribute('aria-label', t`Befehl`);
+  v.className = 'txt'; v.placeholder = t`Antwort im Chat`; v.value = x.text; v.maxLength = 400; v.setAttribute('aria-label', t`Antwort im Chat`);
+  del.type = 'button'; del.onclick = () => { row.remove(); textDirty = true; };
+  c.oninput = v.oninput = () => { textDirty = true; };
+  row.append(c, v, del); return row;
+}
+function renderTexts(list) { if (textDirty) return; $('textCmds').replaceChildren(...list.map((x) => textRow(x))); }
+$('textAdd').onclick = () => { textDirty = true; $('textCmds').append(textRow()); $('textCmds').lastChild.querySelector('input').focus(); };
+$('textSave').onclick = async () => {
+  const list = [...$('textCmds').children].map((r) => { const [c, v] = r.querySelectorAll('input'); return { cmd: c.value.trim().replace(/^!/, '').toLowerCase(), text: v.value.trim() }; }).filter((x) => x.cmd || x.text);
+  const bad = list.find((x) => !/^[a-z0-9äöüß]{2,20}$/.test(x.cmd) || !x.text);
+  if (bad) return toast(t`Jeder Befehl braucht einen Namen aus 2 bis 20 Buchstaben oder Ziffern und eine Antwort.`);
+  if (await act('settings', { chatTexts: list })) { textDirty = false; renderTexts(S.settings.chatTexts); toast(t`Gespeichert.`); }
+};
 const shareAnswer = (yes) => { $('shareDlg').close(); act('settings', { shareName: yes, shareAsked: true }).then((ok) => ok && yes && toast(t`Danke! Dein Twitch-Name wird übermittelt.`)); };
 $('shareYes').onclick = () => shareAnswer(true); $('shareNo').onclick = () => shareAnswer(false);
 $('shareDlg').oncancel = (e) => { e.preventDefault(); shareAnswer(false); };

@@ -8,7 +8,7 @@ import { localize, t } from './i18n.mjs';
 
 const HOSTS = new Set([`127.0.0.1:${PORTS.dashboard}`, `localhost:${PORTS.dashboard}`]);
 const obsVersion = () => crypto.createHash('sha1').update(fs.readFileSync(path.join(ROOT, 'public', 'obs.html'))).digest('hex').slice(0, 10);
-const PAGES = { '/': 'index.html', '/obs': 'obs.html' };
+const PAGES = { '/': 'index.html', '/obs': 'obs.html', '/handy': 'handy.html' };
 const HEADERS = {
   'Cache-Control': 'no-store', 'Cross-Origin-Resource-Policy': 'same-origin', 'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer',
   'Content-Security-Policy': "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' blob: https://static-cdn.jtvnw.net; media-src blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'",

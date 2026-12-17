@@ -69,6 +69,41 @@ test('Chat: nur Streamer und Mods dürfen steuern', () => {
   for (const x of ['clips', '!clips bitte', '!constructor', '!toString', '', '!unbekannt']) assert.equal(readCommand(say(x, mod), '1', true), null, x);
 });
 
+test('Chat: Befehle für alle und eigene Textbefehle', () => {
+  const texts = [{ cmd: 'discord', text: 'discord.gg/xyz' }];
+  for (const [x, want] of [['!uptime', 'uptime'], ['!Bitrate', 'bitrate'], ['!clipliste', 'cliplist'], ['!akku', 'battery'], ['!wo', 'where'], ['!discord', 'text:discord']]) assert.equal(readCommand(say(x), '1', false, texts), want, x);
+  assert.equal(readCommand(say('!discord'), '1', false, []), null, 'ohne eingetragenen Befehl nichts');
+  assert.equal(readCommand(say('!uptime', { source_broadcaster_user_id: '2' }), '1', false, texts), null, 'gemeinsamer Chat: fremder Kanal');
+  assert.equal(readCommand(say('!stop'), '1', false, texts), null, 'Steuerung bleibt beim Streamer');
+});
+
+test('Eigene Textbefehle: Prüfung beim Speichern', async () => {
+  const { updateSettings } = await import('../src/config.mjs');
+  updateSettings({ chatTexts: [{ cmd: '!Discord', text: '  discord.gg/xyz ' }] });
+  assert.deepEqual(settings.chatTexts, [{ cmd: 'discord', text: 'discord.gg/xyz' }]);
+  for (const bad of [[{ cmd: 'a', text: 'x' }], [{ cmd: 'ok', text: '' }], [{ cmd: 'ok', text: 'x' }, { cmd: 'OK', text: 'y' }], [{ cmd: 'ok', text: 'a\u0007' }], Array.from({ length: 21 }, (_, i) => ({ cmd: `c${i}x`, text: 'x' }))]) {
+    assert.throws(() => updateSettings({ chatTexts: bad }));
+  }
+  updateSettings({ chatTexts: [] });
+});
+
+test('Chat: Befehle für alle höchstens alle 30 Sekunden', async () => {
+  const sockets = [], calls = [], ran = [], tick = () => new Promise((r) => setImmediate(r));
+  const twitch = { user: { id: '1', name: 'Ich' }, can: () => true, api: async (p, q, body) => { calls.push([p, body]); return {}; } };
+  const chat = new Chat({ twitch, run: async (c) => { ran.push(c); return c === 'battery' ? null : `ok ${c}`; }, socket: (url) => { const s = { url, close() { s.closed = true; } }; sockets.push(s); return s; } });
+  const send = async (type, payload) => { await sockets[0].onmessage({ data: JSON.stringify({ metadata: { message_type: type, message_id: String(Math.random()) }, payload }) }); await tick(); };
+  settings.chat = true; settings.chatTexts = [{ cmd: 'discord', text: 'discord.gg/xyz' }]; chat.check();
+  await send('session_welcome', { session: { id: 's1', keepalive_timeout_seconds: 10 } });
+  await send('notification', { event: say('!uptime') }); await send('notification', { event: say('!uptime') });
+  assert.deepEqual(ran, ['uptime'], 'zweites Mal innerhalb von 30 s ignoriert');
+  await send('notification', { event: say('!discord') });
+  assert.equal(calls.at(-1)[1].message, 'discord.gg/xyz');
+  const n = calls.length;
+  await send('notification', { event: say('!akku') });
+  assert.equal(calls.length, n, 'ohne Antwort (Handy-Infos aus) schreibt Stream Relay nichts');
+  settings.chat = false; settings.chatTexts = []; chat.check();
+});
+
 test('Chat: Verbindung, Befehle, Antwort, Umzug, Abbruch', async () => {
   const sockets = [], calls = [], ran = [], tick = () => new Promise((r) => setImmediate(r));
   const twitch = { user: { id: '1', name: 'Ich' }, can: () => true, api: async (p, q, body) => { calls.push([p, body]); return {}; } };

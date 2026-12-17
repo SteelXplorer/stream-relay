@@ -44,3 +44,22 @@ test('Ohne Zustimmung nichts, danach genau einmal je Konto, nur Name und Kanal',
   // Ein anderes Konto auf demselben PC wird nur nach Zustimmung ebenfalls gemeldet
   assert.equal(await share.check({ id: '7', login: 'zweiter', name: 'Zweiter' }), true);
 });
+
+test('Absturzbericht: fragt, sendet nur nach Ja oder bei „immer“, verwirft bei „nie“', async () => {
+  const { Crashes } = await import('../src/share.mjs');
+  let mode = 'ask';
+  const sent = [];
+  const c = new Crashes({ file: path.join(dir, 'absturz.json'), url: () => URL_OK, mode: () => mode, send: async (url, o) => { sent.push({ url, form: o.body }); return { ok: true, status: 204 }; } });
+  assert.equal(c.status, null);
+  c.save(new Error('kaputt\n    at irgendwo'), '9.9.9', 'Bericht ohne Namen');
+  assert.equal(c.status.error, 'Error: kaputt');
+  await c.start(); assert.equal(sent.length, 0, '„ask“ wartet auf die Antwort im Dashboard'); assert.ok(c.pending);
+  assert.equal(await c.submit(), true); assert.equal(sent.length, 1); assert.equal(c.pending, null, 'nach dem Senden weg');
+  const payload = JSON.parse(sent[0].form.get('payload_json'));
+  assert.match(payload.content, /^Absturz in Stream Relay 9\.9\.9: `Error: kaputt`$/); assert.deepEqual(payload.allowed_mentions, { parse: [] });
+  assert.match(await sent[0].form.get('files[0]').text(), /Bericht ohne Namen/);
+  c.save('wieder', '9.9.9', ''); mode = 'never'; await c.start(); assert.equal(c.pending, null); assert.equal(sent.length, 1, '„nie“ sendet nichts');
+  c.save('nochmal', '9.9.9', ''); mode = 'always'; await c.start(); assert.equal(sent.length, 2); assert.equal(c.pending, null);
+  const silent = new Crashes({ file: path.join(dir, 'absturz2.json'), url: () => '', send: async () => assert.fail('ohne Webhook nie senden') });
+  silent.save('x', '1', ''); assert.equal(silent.pending, null); assert.equal(await silent.submit(), false);
+});

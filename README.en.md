@@ -54,6 +54,17 @@ Turn it on in the settings, then type in your own Twitch chat:
 
 Only you and, if you allow it, your mods can do this. Replies come from your own account.
 
+Everyone in chat may use these, each at most every 30 seconds:
+
+| Command | Reply |
+|---|---|
+| `!uptime` | how long the stream has been running |
+| `!bitrate` | how much comes from the phone and goes to Twitch |
+| `!cliplist` | the last three Twitch clips from the moments |
+| `!battery`, `!where` | phone battery and location, only if turned on under “Phone” |
+
+Add custom commands with a fixed reply, such as `!discord` or `!setup`, under “Chat”.
+
 ## Good to know
 
 - **Test first:** with “Test mode” in the settings you send to Twitch without being live publicly. See the result at <https://inspector.twitch.tv>.
@@ -66,6 +77,9 @@ Only you and, if you allow it, your mods can do this. Replies come from your own
 - **Break screen:** if no clip is ready, your Twitch profile picture is shown with “Be right back”. Under “Clips” you can change the text or use your own image.
 - **Recording:** on request every stream is saved as MP4 on your PC, exactly as it is sent. About 2.3 GB per hour at 5000 kbit/s.
 - **Report:** after every stream of at least a minute the dashboard shows length, dropouts, signal strength, warnings and the history of upload, connection and load.
+- **Phone info:** can be turned on under “Phone”. Moblin (iPhone) reports battery, Wi-Fi and, if you want, city and country, set up with a QR code. On Android the free app MacroDroid can send the battery level, optionally. Below 15 percent the dashboard warns you. There is an overlay address with location and battery for OBS. On the go with port forwarding, also forward **8891 TCP**.
+- **OBS scene on dropout:** if you stream through OBS, pick a scene Stream Relay switches to while the phone picture is missing. Afterwards it switches back to the previous scene.
+- **Subtitles for Shorts:** on request [Whisper](https://github.com/ggml-org/whisper.cpp) transcribes, entirely on your PC, faster with an NVIDIA graphics card. Program and language model (about 0.3 GB, with NVIDIA about 1.3 GB) are only downloaded when you turn it on and are checked with SHA-256.
 - **Moments:** under “Moments” you save the last 30 seconds and the 10 after as a video during the stream: with the button, from the icon next to the clock or with `!clip` in chat (you and your mods). On request Stream Relay detects a rush in chat by itself (emotes, laughs such as KEKW and calls such as “clip it”, not normal messages), also creates a Twitch clip and turns it into a portrait short (1080 × 1920) for TikTok, Reels and YouTube Shorts. The videos are in `Videos\Stream Relay\Momente`.
 - **Health:** the “Health” section shows upload, Twitch server response time, processor, graphics card and memory load, whether Twitch lists you as live and, if you turn it on, lost frames in OBS (through the OBS WebSocket server). When things get tight, Stream Relay warns in the dashboard, at the icon next to the clock and by push message.
 - **Something not working?** “Create report” in the settings gives you everything needed for troubleshooting as text, without keys, names and addresses. Only you can send it.
@@ -76,7 +90,9 @@ Only you and, if you allow it, your mods can do this. Replies come from your own
 
 **The creator receives no data from you.** Stream Relay has no server of its own and sends no usage statistics. SteelXplorer sees neither your stream key nor your clips, your picture or whether you use the program.
 
-The only exception, and only if you agree: after your first Twitch sign-in, Stream Relay asks once whether SteelXplorer may learn your Twitch name to drop by your chat. “No” is preselected. If you say “Yes”, your display name and channel address are sent once to a Discord channel of SteelXplorer, nothing else. You can change this under Settings → Twitch account.
+Exceptions, only if you agree: after your first Twitch sign-in, Stream Relay asks once whether SteelXplorer may learn your Twitch name to drop by your chat. “No” is preselected. If you say “Yes”, your display name and channel address are sent once to a Discord channel of SteelXplorer, nothing else. You can change this under Settings → Twitch account.
+
+After a crash, Stream Relay asks at the next start whether the problem report may go to SteelXplorer. Keys, names and addresses are removed from it, and you can view it first. Under Settings you can choose “Always” or “Never”.
 
 Twitch sign-in, settings, clips, reports and recordings are stored on your PC only: recordings in your Videos folder, everything else in `C:\Users\<Name>\.stream-relay`. The sign-in is not encrypted there, so never share that folder.
 
@@ -85,9 +101,10 @@ Stream Relay connects to these services only:
 | Service | What for |
 |---|---|
 | Twitch | sign-in, profile picture, clips and your stream. Only if you allow it: title, category, chat and new clips. During a stream and while “Health” is open, an empty connection every 5 seconds to measure the response time |
-| GitHub | download FFmpeg and MediaMTX during setup, check for new versions (can be turned off) |
+| GitHub | download FFmpeg and MediaMTX during setup, check for new versions (can be turned off), Whisper only for subtitles |
 | ntfy.sh | push messages, only if you turn them on |
-| Discord | your Twitch name, once, to SteelXplorer, only if you agree |
+| Discord | your Twitch name, once, to SteelXplorer, and crash reports, each only if you agree |
+| Hugging Face | language model for subtitles, only if you turn them on |
 | ipify.org | your public IP address, only if you click “Find address” |
 | Your own address | your stream, only if you enter it as the destination |
 
@@ -95,7 +112,7 @@ You can withdraw access to your Twitch account at any time in the [Twitch settin
 
 ## For developers
 
-`npm test` checks receiving, switching and reconnecting with real streams, locally only. No npm packages are used. If you distribute your own variant, please put your own Twitch client ID in `app-config.json`. `npm run release` builds the ZIP and, with [Inno Setup](https://jrsoftware.org/isinfo.php) in `tools\InnoSetup`, the installer.
+`npm test` checks receiving, switching and reconnecting with real streams, locally only. No npm packages are used. If you distribute your own variant, please put your own Twitch client ID in `app-config.json`. `npm run release` builds the ZIP and, with [Inno Setup](https://jrsoftware.org/isinfo.php) in `tools\InnoSetup`, the installer. It signs when `SIGN_THUMBPRINT` (certificate in the Windows store or on a token) or `SIGN_PFX` and `SIGN_PASSWORD` are set; `signtool.exe` from the Windows SDK is found automatically or given with `SIGN_TOOL`, the timestamp service with `SIGN_TIMESTAMP`.
 
 FFmpeg (GPL) and MediaMTX (MIT) are downloaded by each user directly from their makers and are not part of the package.
 

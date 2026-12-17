@@ -6,20 +6,29 @@ import { t } from './i18n.mjs';
 
 const URL_WS = 'wss://eventsub.wss.twitch.tv/ws';
 const COMMANDS = { clips: 'clips', kamera: 'camera', camera: 'camera', cam: 'camera', weiter: 'skip', skip: 'skip', status: 'status', live: 'live', stop: 'stop', clip: 'clip' };
+// Diese darf jeder im Chat nutzen, dazu die eigenen Textbefehle aus den Einstellungen
+const PUBLIC = { uptime: 'uptime', bitrate: 'bitrate', clipliste: 'cliplist', cliplist: 'cliplist', akku: 'battery', battery: 'battery', wo: 'where', where: 'where' };
+export const BUILTIN = [...Object.keys(COMMANDS), ...Object.keys(PUBLIC)];
+const COOLDOWN = 30e3;
 
-/** Wertet eine Chat-Nachricht aus. null = kein Befehl oder keine Berechtigung. */
-export function readCommand(e, ownerId, mods) {
-  const m = /^!([a-z]{3,8})\s*$/i.exec(e?.message?.text ?? ''), cmd = m && Object.hasOwn(COMMANDS, m[1].toLowerCase()) && COMMANDS[m[1].toLowerCase()];
-  if (!cmd || e.broadcaster_user_id !== ownerId) return null;
-  // Gemeinsamer Chat: Mods eines anderen Kanals haben hier nichts zu sagen
+/** Wertet eine Chat-Nachricht aus. null = kein Befehl oder keine Berechtigung. Eigene Textbefehle kommen als 'text:<name>'. */
+export function readCommand(e, ownerId, mods, texts = []) {
+  const m = /^!([a-z0-9äöüß]{2,20})\s*$/i.exec(e?.message?.text ?? ''), name = m?.[1].toLowerCase();
+  if (!name || e.broadcaster_user_id !== ownerId) return null;
+  // Gemeinsamer Chat: Mods und Zuschauer eines anderen Kanals haben hier nichts zu sagen
   if (e.source_broadcaster_user_id && e.source_broadcaster_user_id !== ownerId) return null;
-  const owner = e.chatter_user_id === ownerId, mod = (e.badges ?? []).some((b) => b.set_id === 'moderator' || b.set_id === 'lead_moderator');
-  return owner || (mods && mod) ? cmd : null;
+  if (Object.hasOwn(PUBLIC, name)) return PUBLIC[name];
+  if (Object.hasOwn(COMMANDS, name)) {
+    const owner = e.chatter_user_id === ownerId, mod = (e.badges ?? []).some((b) => b.set_id === 'moderator' || b.set_id === 'lead_moderator');
+    return owner || (mods && mod) ? COMMANDS[name] : null;
+  }
+  return texts.some((x) => x.cmd === name) ? `text:${name}` : null;
 }
+const isPublic = (cmd) => cmd.startsWith('text:') || Object.values(PUBLIC).includes(cmd);
 
 export class Chat {
   state = 'off'; error = '';
-  #ws = null; #watch = null; #retryAt = 0; #tries = 0; #seen = new Set(); #stopAsked = 0; #last = 0;
+  #ws = null; #watch = null; #retryAt = 0; #tries = 0; #seen = new Set(); #stopAsked = 0; #last = 0; #used = new Map();
 
   /** run(cmd, event) führt aus und liefert den Antworttext. onMessage(event) bekommt jede Nachricht. */
   constructor({ twitch, run, onMessage = () => {}, socket = (url) => new WebSocket(url) }) { this.twitch = twitch; this.run = run; this.onMessage = onMessage; this.socket = socket; }
@@ -72,11 +81,17 @@ export class Chat {
 
   async #handle(e, user) {
     try { this.onMessage(e); } catch { /* darf die Befehle nicht stören */ }
-    const cmd = readCommand(e, user.id, settings.chatMods);
+    const cmd = readCommand(e, user.id, settings.chatMods, settings.chatTexts);
     // !clip gehört zu den Momenten, alles andere zur Steuerung
     if (!cmd || !(cmd === 'clip' ? settings.moments : settings.chat)) return;
     let text;
-    if (cmd === 'stop' && Date.now() - this.#stopAsked > 30e3) {
+    if (isPublic(cmd)) {
+      // Befehle für alle: höchstens alle 30 Sekunden, damit niemand den Chat zuspammt
+      const now = Date.now();
+      if (now - (this.#used.get(cmd) ?? -Infinity) < COOLDOWN) return;
+      this.#used.set(cmd, now);
+      text = cmd.startsWith('text:') ? settings.chatTexts.find((x) => `text:${x.cmd}` === cmd)?.text : await this.run(cmd, e).catch((x) => x.message);
+    } else if (cmd === 'stop' && Date.now() - this.#stopAsked > 30e3) {
       this.#stopAsked = Date.now();
       text = t`Stream wirklich beenden? Dann schreib innerhalb von 30 Sekunden noch einmal !stop.`;
     } else {

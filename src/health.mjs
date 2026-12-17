@@ -108,12 +108,12 @@ export class NetMeter {
 const sha = (s) => crypto.createHash('sha256').update(s).digest('base64');
 const pct = (part, all) => (all > 0 ? Math.round((part / all) * 1000) / 10 : 0);
 export class ObsWatch {
-  state = 'off'; error = ''; version = ''; stats = null; lost = false;
-  #ws = null; #retryAt = 0; #tries = 0; #pending = new Map(); #id = 0; #hist = []; #polling = false;
+  state = 'off'; error = ''; version = ''; stats = null; lost = false; scenes = []; scene = '';
+  #ws = null; #retryAt = 0; #tries = 0; #pending = new Map(); #id = 0; #hist = []; #polling = false; #sceneAt = 0;
   constructor({ socket = (url) => new WebSocket(url) } = {}) { this.socket = socket; }
   get status() {
     const x = this.stats;
-    return { state: this.state, error: this.error, version: this.version, stream: x && { on: x.streaming, reconnecting: x.reconnecting, duration: x.duration, kbps: x.kbps } };
+    return { state: this.state, error: this.error, version: this.version, scenes: this.scenes, scene: this.scene, stream: x && { on: x.streaming, reconnecting: x.reconnecting, duration: x.duration, kbps: x.kbps } };
   }
 
   /** Alle 2 s aufrufen: verbindet, fragt ab, trennt je nach Einstellung. */
@@ -125,7 +125,7 @@ export class ObsWatch {
   /** Nach geänderter Adresse oder geändertem Passwort sofort neu verbinden */
   reconnect() { this.#drop(); this.state = 'off'; this.#retryAt = 0; this.#tries = 0; this.lost = false; }
   #drop() {
-    const ws = this.#ws; this.#ws = null; this.stats = null; this.#hist = [];
+    const ws = this.#ws; this.#ws = null; this.stats = null; this.#hist = []; this.scenes = []; this.scene = ''; this.#sceneAt = 0;
     for (const [, p] of this.#pending) p.no(new Error('closed'));
     this.#pending.clear();
     try { ws?.close(); } catch { /* schon zu */ }
@@ -169,18 +169,31 @@ export class ObsWatch {
     this.state = 'error'; this.error = message;
     this.#retryAt = Date.now() + (wait ?? Math.min(30, 5 * 2 ** this.#tries++) * 1000);
   }
-  #request(type) {
+  /** Wechselt die Programmszene in OBS */
+  async setScene(name) {
+    if (this.state !== 'on') throw new Error(t`Nicht mit OBS verbunden`);
+    await this.#request('SetCurrentProgramScene', { sceneName: name });
+    this.scene = name;
+  }
+  #request(type, data) {
     const id = String(++this.#id), ws = this.#ws;
     return new Promise((ok, no) => {
       const timer = setTimeout(() => { this.#pending.delete(id); no(new Error('timeout')); }, 3000);
       this.#pending.set(id, { ok: (x) => { clearTimeout(timer); ok(x); }, no: (e) => { clearTimeout(timer); no(e); } });
-      ws.send(JSON.stringify({ op: 6, d: { requestType: type, requestId: id } }));
+      ws.send(JSON.stringify({ op: 6, d: { requestType: type, requestId: id, ...(data && { requestData: data }) } }));
     });
   }
   async #poll(now) {
     if (this.#polling) return;
     this.#polling = true;
     try {
+      // Szenenliste seltener, für die Auswahl „bei schwachem Signal“
+      if (now - this.#sceneAt >= 6000 || now < this.#sceneAt) {
+        this.#sceneAt = now;
+        const l = await this.#request('GetSceneList');
+        this.scenes = (l.scenes ?? []).map((x) => String(x.sceneName)).filter(Boolean).reverse().slice(0, 100);
+        this.scene = String(l.currentProgramSceneName ?? '');
+      }
       const [st, ss] = await Promise.all([this.#request('GetStats'), this.#request('GetStreamStatus')]);
       const h = this.#hist, x = { now, rT: st.renderTotalFrames, rS: st.renderSkippedFrames, eT: st.outputTotalFrames, eS: st.outputSkippedFrames, nT: ss.outputTotalFrames, nS: ss.outputSkippedFrames, bytes: ss.outputBytes };
       // Zähler fangen nach Neustart von OBS oder des Streams wieder bei null an
@@ -207,6 +220,7 @@ export const ALERTS = () => ({
   obsRender: [t`OBS kommt beim Zeichnen nicht hinterher`, t`Die Grafikkarte ist überlastet. Begrenze die Bildrate im Spiel.`],
   obsEncode: [t`OBS kommt beim Kodieren nicht hinterher`, t`Wähle in OBS einen Hardware-Encoder oder eine niedrigere Auflösung.`],
   obsGone: [t`Verbindung zu OBS verloren`, t`Läuft OBS noch?`],
+  battery: [t`Handy-Akku fast leer`, t`Unter 15 Prozent. Schließ eine Powerbank an.`],
   twitchOff: [t`Twitch zeigt den Stream nicht als live`, t`Das Bild kommt bei Twitch nicht an. Sieh auf deinem Kanal nach.`],
 });
 // Einschalten ab „on“, ausschalten erst, wenn „off“ 6 s lang gilt. Fehlende Werte lösen nichts aus.
@@ -220,6 +234,7 @@ const RULES = [
   { id: 'obsRender', on: (s) => s.obsRender >= 2, off: (s) => !(s.obsRender >= 0.5), hold: 6e3 },
   { id: 'obsEncode', on: (s) => s.obsEncode >= 2, off: (s) => !(s.obsEncode >= 0.5), hold: 6e3 },
   { id: 'obsGone', on: (s) => s.obsGone, off: (s) => !s.obsGone, hold: 6e3 },
+  { id: 'battery', on: (s) => s.battery != null && s.battery < 15 && !s.charging, off: (s) => s.battery == null || s.battery >= 18 || s.charging, hold: 5e3 },
   { id: 'twitchOff', on: (s) => s.twitchOff, off: (s) => !s.twitchOff, hold: 0 },
 ];
 
@@ -263,7 +278,8 @@ export class Health {
     this.current = s;
     this.history.push(s); if (this.history.length > KEEP) this.history.shift();
     if (!air) return this.#clearAll();
-    const flags = { ...s, obsGone: settings.obsWatch && this.obs.lost, twitchOff: this.ctx.twitchOff(now) };
+    const b = this.ctx.battery?.() ?? {};
+    const flags = { ...s, obsGone: settings.obsWatch && this.obs.lost, twitchOff: this.ctx.twitchOff(now), battery: b.battery ?? null, charging: !!b.charging };
     for (const r of RULES) this.#judge(r, flags, now);
   }
 

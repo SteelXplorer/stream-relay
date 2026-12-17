@@ -23,6 +23,17 @@ const makeKey = () => Array.from({ length: 12 }, () => KEY_CHARS[crypto.randomIn
 const int = (min, max) => (v) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= min && n <= max ? n : undefined; };
 const oneOf = (...a) => (v) => (a.includes(v) ? v : undefined);
 const bool = (v) => (typeof v === 'boolean' ? v : undefined);
+/** Eigene Chat-Befehle: höchstens 20, Name aus Buchstaben und Ziffern, Antwort bis 400 Zeichen */
+const chatTexts = (v) => {
+  if (!Array.isArray(v) || v.length > 20) return undefined;
+  const out = [], seen = new Set();
+  for (const x of v) {
+    const cmd = String(x?.cmd ?? '').trim().replace(/^!/, '').toLowerCase(), text = String(x?.text ?? '').trim();
+    if (!/^[a-z0-9äöüß]{2,20}$/.test(cmd) || !text || text.length > 400 || /\p{Cc}/u.test(text) || seen.has(cmd)) return undefined;
+    seen.add(cmd); out.push({ cmd, text });
+  }
+  return out;
+};
 
 const SCHEMA = {
   height: [1080, oneOf(720, 1080)],
@@ -39,9 +50,11 @@ const SCHEMA = {
   updateCheck: [true, bool],
   shareName: [false, bool], // Twitch-Name an den Entwickler, nur nach Zustimmung
   shareAsked: [false, bool],
+  crashReports: ['ask', oneOf('ask', 'always', 'never')],
   language: ['auto', oneOf('auto', 'de', 'en')],
   chat: [false, bool],
   chatMods: [true, bool],
+  chatTexts: [[], chatTexts],
   record: [false, bool],
   recordDir: ['', (v) => (typeof v === 'string' && (v === '' || (path.isAbsolute(v) && v.length < 200 && !/[\p{Cc}"<>|?*]/u.test(v))) ? v : undefined)], // '' = Videos\Stream Relay
   standbyImage: ['profile', oneOf('profile', 'own', 'none')],
@@ -54,13 +67,19 @@ const SCHEMA = {
   momentTwitch: [true, bool],
   shortLayout: ['blur', oneOf('blur', 'crop')],
   shortAuto: [false, bool],
+  momentViewers: [true, bool],
+  subtitles: ['off', oneOf('off', 'cpu', 'nvidia')], // Untertitel für Shorts mit Whisper
   obsWatch: [false, bool],
   obsPort: [4455, int(1, 65535)],
+  obsFallbackScene: ['', (v) => (typeof v === 'string' && v.length <= 100 && !/\p{Cc}/u.test(v) ? v : undefined)], // '' = nicht umschalten
   obsPassword: ['', (v) => (typeof v === 'string' && v.length <= 100 && !/\p{Cc}/u.test(v) ? v : undefined)],
   push: [false, bool],
   pushTopic: [() => `stream-relay-${makeKey()}${makeKey()}`, (v) => (typeof v === 'string' && /^stream-relay-[a-z0-9]{24}$/.test(v) ? v : undefined)],
   target: ['twitch', oneOf('twitch', 'obs', 'custom')],
   customUrl: ['', (v) => (typeof v === 'string' && (v === '' || /^(rtmps?|srt):\/\/[^\s]+$/.test(v)) ? v : undefined)],
+  phoneInfo: [false, bool],
+  phoneWhere: [false, bool],
+  phoneKey: [() => makeKey() + makeKey(), (v) => (typeof v === 'string' && /^[a-z0-9]{8,40}$/.test(v) ? v : undefined)],
   ingestKey: [() => makeKey(), (v) => (typeof v === 'string' && /^[a-z0-9]{8,40}$/.test(v) ? v : undefined)],
 };
 
@@ -105,6 +124,7 @@ export const PORTS = {
   srt: Number(process.env.STREAM_RELAY_SRT) || 8890,
   rtsp: Number(process.env.STREAM_RELAY_RTSP) || 18554,
   api: Number(process.env.STREAM_RELAY_API) || 19997,
+  phone: Number(process.env.STREAM_RELAY_PHONE) || 8891, // Handy-Infos (Moblin, MacroDroid)
 };
 /** Adresse, auf der Handy-Streams angenommen werden ('' = alle Netzwerke). */
 export const BIND = process.env.STREAM_RELAY_BIND || '';

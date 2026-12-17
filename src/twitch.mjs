@@ -200,6 +200,11 @@ export class Twitch {
     } while (after && out.length < count);
     return out.slice(0, count);
   }
+  /** Clips des eigenen Kanals, die seit `since` erstellt wurden (auch von Zuschauern) */
+  async clipsSince(since) {
+    const j = await this.api('clips', [['broadcaster_id', this.user.id], ['first', '20'], ['started_at', new Date(since).toISOString()], ['ended_at', new Date().toISOString()]]);
+    return j.data.filter((c) => /^[\w-]+$/.test(c.id)).map((c) => ({ id: c.id, url: /^https:\/\/([\w-]+\.)?twitch\.tv\//.test(c.url) ? c.url : `https://clips.twitch.tv/${c.id}`, by: String(c.creator_name ?? ''), byId: String(c.creator_id ?? ''), title: String(c.title ?? ''), at: Date.parse(c.created_at) || Date.now() }));
+  }
   /** Offizielle Download-Adressen, maximal 10 Clips pro Anfrage. */
   async clipDownloads(ids) {
     const map = new Map();

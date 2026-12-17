@@ -22,6 +22,11 @@ Compression=lzma2/max
 SolidCompression=yes
 CloseApplications=no
 ShowLanguageDialog=auto
+; Signieren nur, wenn build-release ein Zertifikat gefunden hat (siehe scripts/build-release.mjs)
+#ifdef Sign
+SignTool=sr
+SignedUninstaller=yes
+#endif
 
 [Languages]
 Name: "en"; MessagesFile: "compiler:Default.isl"
