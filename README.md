@@ -45,18 +45,13 @@ Empfohlene Apps, beide kostenlos: **Moblin** (iPhone, Einrichtung per QR-Code) u
 - **Push-Nachrichten:** Über die kostenlose App [ntfy](https://ntfy.sh) meldet Stream Relay Ausfälle aufs Handy. Standardmäßig aus, einschaltbar unter „Handy“. An ntfy.sh geht nur der Text der Meldung.
 - **Clip-Rahmen:** Twitch-Clips laufen mit Titel, Name des Clippers und Datum. Abschaltbar unter „Clips“. Eigene Videos füllen immer das ganze Bild.
 - Ohne Clips läuft ein Pausenbild.
-
-## Weitergeben
-
-```powershell
-npm run release
-```
-
-Das erstellt `release\StreamRelay-Setup.exe` (Installer) und `release\StreamRelay.zip` (zum Entpacken). In beiden steckt alles Nötige samt Node.js. Für den Installer muss [Inno Setup](https://jrsoftware.org/isinfo.php) unter `tools\InnoSetup` liegen. Erhöhe vor einer neuen Fassung `version` in `package.json`; der Installer aktualisiert vorhandene Installationen und behält Anmeldung und Einstellungen. Name, Kanal und Spenden-Link im Dashboard stehen in `app-config.json` (`author`, `authorUrl`, `donateUrl`). Deine Anmeldung ist nicht enthalten: Persönliche Daten (Twitch-Anmeldung, Einstellungen, Clips) liegen getrennt unter `C:\Users\<Name>\.stream-relay`. Diesen Ordner nie weitergeben. Die Twitch-Anmeldung liegt dort unverschlüsselt, geschützt nur durch dein Windows-Konto.
+- **Deine Daten:** Twitch-Anmeldung, Einstellungen und Clips liegen nur auf deinem PC unter `C:\Users\<Name>\.stream-relay`. Die Anmeldung ist dort nicht verschlüsselt. Gib den Ordner deshalb nie weiter.
 
 ## Für Entwickler
 
 `npm test` prüft Empfang, Umschalten und Wiederverbinden mit echten Streams, nur lokal. Es werden keine npm-Pakete verwendet. Wer eine eigene Variante verteilt, trägt in `app-config.json` bitte eine eigene Twitch-Client-ID ein.
+
+`npm run release` baut das ZIP und, wenn [Inno Setup](https://jrsoftware.org/isinfo.php) unter `tools\InnoSetup` liegt, auch den Installer.
 
 | Datei | Aufgabe |
 |---|---|
