@@ -23,17 +23,19 @@ const FUNNY = /(^|\s)(kekw|lulw?|omegalul|lol|lmao|xd|pog\w*|w|omg|wtf|haha\w*)(
 export function weight(e) {
   const text = (e?.message?.text ?? '').trim();
   if (/^(!clip|clip (it|that|das))\b/i.test(text)) return 3;
-  return FUNNY.test(text) || (e?.message?.fragments ?? []).some((f) => f.type === 'emote') ? 2 : 1;
+  // Normale Nachrichten zählen nicht: Begrüßungen nach einem Raid oder viele Fragen sind kein Moment
+  return FUNNY.test(text) || (e?.message?.fragments ?? []).some((f) => f.type === 'emote') ? 2 : 0;
 }
 /** Vergleicht die letzten 10 Sekunden Chat mit den 5 Minuten davor. */
 export class Hype {
   #msgs = []; #last = -Infinity;
   /** Liefert die Zahl der Nachrichten, wenn ein Moment fällig ist, sonst 0 */
   push(e, now, level) {
-    this.#msgs.push({ now, who: e.chatter_user_id, w: weight(e) });
+    const w = weight(e);
+    if (w) this.#msgs.push({ now, who: e.chatter_user_id, w });
     while (this.#msgs.length && now - this.#msgs[0].now > BASE + WINDOW) this.#msgs.shift();
     const L = LEVELS[level];
-    if (!L || now - this.#last < PAUSE) return 0;
+    if (!w || !L || now - this.#last < PAUSE) return 0;
     const recent = this.#msgs.filter((m) => now - m.now <= WINDOW), older = this.#msgs.filter((m) => now - m.now > WINDOW);
     const score = recent.reduce((a, m) => a + m.w, 0), people = new Set(recent.map((m) => m.who)).size;
     // Kurz nach dem Start gilt mindestens eine Minute als Vergleich, sonst wäre jede erste Nachricht ein Ansturm

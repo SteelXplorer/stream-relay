@@ -10,7 +10,7 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'relay-twitch-'));
 process.env.STREAM_RELAY_DATA = dir; process.env.STREAM_RELAY_LANG = 'de';
 process.env.STREAM_RELAY_APP_CONFIG = path.join(dir, 'app.json');
 const { FFMPEG } = await import('../src/paths.mjs');
-const { setClientId, settings } = await import('../src/config.mjs');
+const { settings } = await import('../src/config.mjs');
 const { Twitch } = await import('../src/twitch.mjs');
 const { Library } = await import('../src/clips.mjs');
 const { recent } = await import('../src/log.mjs');
@@ -50,7 +50,7 @@ globalThis.fetch = async (url, o = {}) => {
 };
 
 test('Anmeldung, einmalige Erneuerung, Clips, Ablauf', async () => {
-  setClientId('abcdefghijklmnopqrstuvwxyz1234');
+  fs.writeFileSync(process.env.STREAM_RELAY_APP_CONFIG, JSON.stringify({ twitchClientId: 'abcdefghijklmnopqrstuvwxyz1234' }));
   let done; const loggedIn = new Promise((r) => { done = r; });
   const tw = new Twitch({ onLogin: done });
   await tw.login();

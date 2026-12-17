@@ -140,7 +140,7 @@ test('Bericht: Verlauf je Minute und Warnungen mit Dauer', () => {
 const say = (text, who, more = {}) => ({ broadcaster_user_id: '1', chatter_user_id: who, chatter_user_name: `n${who}`, message_id: `${who}-${Math.random()}`, message: { text, fragments: [] }, badges: [], ...more });
 
 test('Hype: ein Ansturm im Chat zählt, gleichmäßiges Plaudern nicht', () => {
-  assert.equal(weight(say('hallo', '2')), 1); assert.equal(weight(say('KEKW', '2')), 2); assert.equal(weight(say('!clip', '2')), 3); assert.equal(weight(say('clip it', '2')), 3);
+  assert.equal(weight(say('hallo', '2')), 0); assert.equal(weight(say('KEKW', '2')), 2); assert.equal(weight(say('!clip', '2')), 3); assert.equal(weight(say('clip it', '2')), 3);
   const h = new Hype();
   let now = 0;
   // Fünf Minuten lang alle 4 Sekunden eine Nachricht
@@ -151,6 +151,9 @@ test('Hype: ein Ansturm im Chat zählt, gleichmäßiges Plaudern nicht', () => {
   assert.ok(hit >= 8, `Ansturm erkannt (${hit})`);
   // Danach 90 Sekunden Pause, auch wenn es weitergeht
   for (let i = 0; i < 20; i++) { now += 300; assert.equal(h.push(say('LUL', String(30 + i)), now, 'mid'), 0); }
+  // Viele normale Nachrichten auf einmal, etwa Begrüßungen nach einem Raid, sind kein Moment
+  const h4 = new Hype();
+  for (let i = 0; i < 60; i++) assert.equal(h4.push(say('hallo zusammen', String(i)), 400e3 + i * 150, 'high'), 0);
   // Eine einzelne Person, die spammt, ist kein Hype
   const h2 = new Hype();
   for (let i = 0; i < 40; i++) assert.equal(h2.push(say('KEKW', '7'), 100e3 + i * 200, 'high'), 0);

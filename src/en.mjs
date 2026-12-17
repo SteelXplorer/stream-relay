@@ -4,7 +4,7 @@ const same = (...list) => Object.fromEntries(list.map((x) => [x, x]));
 
 export default {
   ...same('Stream Relay <a id="byline" class="by" target="_blank" rel="noreferrer" hidden></a>', 'Live', 'Clips', 'iPhone', 'Android', 'Text', 'SRT', 'RTMP', 'Twitch', '!clips', '!status', '!live', '!stop',
-    '1 Mbit/s', 'Version', 'Sprache / Language', 'Automatisch / Automatic', 'Deutsch', 'English', 'rtmp://...', '{0} Mbit/s', 'App', 'Name', 'Clips: {0}', 'Dashboard: {0}', 'Encoder: {0}', 'Twitch: {0}', 'Client-ID', 'Twitch-Client-ID'),
+    '1 Mbit/s', 'Version', 'Sprache / Language', 'Automatisch / Automatic', 'Deutsch', 'English', 'rtmp://...', '{0} Mbit/s', 'App', 'Name', 'Clips: {0}', 'Dashboard: {0}', 'Encoder: {0}', 'Twitch: {0}'),
 
   // Kopf und allgemeine Hinweise
   'Handy': 'Phone', 'Einstellungen': 'Settings', 'Bereiche': 'Sections', 'Beenden': 'Quit',
@@ -14,8 +14,6 @@ export default {
   'Das dauert meist unter einer Minute. Diese Seite lädt sich danach von selbst neu.': 'This usually takes less than a minute. The page then reloads by itself.',
   'Stream Relay antwortet nicht.': 'Stream Relay is not responding.',
   'Öffne „Stream Relay“ im Startmenü oder start.bat, um das Programm wieder zu starten.': 'Open “Stream Relay” from the Start menu or run start.bat to start it again.',
-  'Einmalig: Twitch-App hinterlegen': 'One-time step: add a Twitch app',
-  'Lege auf <a href="https://dev.twitch.tv/console/apps/create" target="_blank" rel="noreferrer">dev.twitch.tv</a> eine App an (Client-Typ „Öffentlich“, Weiterleitungs-URL http://localhost) und füge die Client-ID hier ein. Wer das Programm von dir bekommt, braucht diesen Schritt nicht mehr.': 'Create an app on <a href="https://dev.twitch.tv/console/apps/create" target="_blank" rel="noreferrer">dev.twitch.tv</a> (client type “Public”, redirect URL http://localhost) and paste its client ID here. Anyone you give the program to can skip this step.',
   'Speichern': 'Save', 'Abbrechen': 'Cancel', 'Schließen': 'Close', 'Kopieren': 'Copy', 'Kopiert': 'Copied', 'Gespeichert.': 'Saved.',
   'Anmeldung bei Twitch bestätigen': 'Confirm on Twitch',
   'Öffne die Twitch-Seite und prüfe, ob dort dieser Code steht:': 'Open the Twitch page and check that it shows this code:',
@@ -165,7 +163,7 @@ export default {
   'Wenn das Handy ausfällt': 'When the phone drops out', 'Umschalten nach': 'Switch after', 'Signal zu schwach unter': 'Signal too weak below', 'Nie umschalten': 'Never switch', '0,3 Mbit/s': '0.3 Mbit/s', '0,5 Mbit/s': '0.5 Mbit/s', '0,8 Mbit/s': '0.8 Mbit/s', '1,5 Mbit/s': '1.5 Mbit/s',
   'Stream beenden nach': 'End stream after', 'Nie': 'Never', '1 Sekunde': '1 second', '2 Sekunden': '2 seconds', '3 Sekunden': '3 seconds', '5 Sekunden': '5 seconds', '10 Sekunden': '10 seconds', '20 Sekunden': '20 seconds', '30 Sekunden': '30 seconds',
   '5 Minuten': '5 minutes', '10 Minuten': '10 minutes', '15 Minuten': '15 minutes', '30 Minuten': '30 minutes', '1 Stunde': '1 hour', 'Automatisch live gehen': 'Go live automatically', 'Startet den Stream, sobald das Handy sendet.': 'Starts the stream as soon as the phone is sending.',
-  'Twitch-Konto': 'Twitch account', 'Client-ID ändern': 'Change client ID', 'Abmelden': 'Sign out',
+  'Twitch-Konto': 'Twitch account', 'Abmelden': 'Sign out',
   'Etwas klappt nicht?': 'Something not working?', 'Der Problembericht hilft bei der Fehlersuche. Schlüssel, Namen und Adressen werden entfernt.': 'The problem report helps find the cause. Keys, names and addresses are removed.', 'Bericht erstellen': 'Create report', 'Problembericht': 'Problem report',
   'Lies kurz drüber, bevor du ihn verschickst. Er enthält Einstellungen und Protokoll. Verschickt wird nichts von selbst.': 'Take a quick look before you send it. It contains settings and the log. Nothing is sent by itself.',
   'Auf GitHub kann jeder mitlesen. Füge den Bericht dort ein und beschreibe, was passiert ist.': 'Anyone can read along on GitHub. Paste the report there and describe what happened.', 'Auf GitHub melden': 'Report on GitHub', 'Bericht kopiert.': 'Report copied.',
@@ -209,7 +207,7 @@ export default {
   'Test von Stream Relay': 'Test from Stream Relay', 'Push-Nachrichten funktionieren.': 'Push messages work.',
 
   // Meldungen: Twitch
-  'Es ist noch keine Twitch-Client-ID hinterlegt.': 'No Twitch client ID has been added yet.', 'Das sieht nicht nach einer Twitch-Client-ID aus.': 'That does not look like a Twitch client ID.', 'Twitch lehnt die Anmeldung ab: {0}': 'Twitch refused the sign-in: {0}', 'Unerwartete Anmeldeadresse.': 'Unexpected sign-in address.', 'Bei Twitch angemeldet als {0}': 'Signed in to Twitch as {0}', 'Anmeldung fehlgeschlagen: {0}': 'Sign-in failed: {0}', 'Twitch-Anmeldung: {0}': 'Twitch sign-in: {0}',
+  'Es ist noch keine Twitch-Client-ID hinterlegt.': 'No Twitch client ID has been added yet.', 'Twitch lehnt die Anmeldung ab: {0}': 'Twitch refused the sign-in: {0}', 'Unerwartete Anmeldeadresse.': 'Unexpected sign-in address.', 'Bei Twitch angemeldet als {0}': 'Signed in to Twitch as {0}', 'Anmeldung fehlgeschlagen: {0}': 'Sign-in failed: {0}', 'Twitch-Anmeldung: {0}': 'Twitch sign-in: {0}',
   'Der Code ist abgelaufen. Bitte neu anmelden.': 'The code has expired. Please sign in again.', 'Von Twitch abgemeldet': 'Signed out of Twitch', 'Anmeldung wurde geändert.': 'Sign-in was changed.', 'Die Twitch-Anmeldung ist abgelaufen. Bitte neu anmelden.': 'Your Twitch sign-in has expired. Please sign in again.', 'Twitch ist gerade nicht erreichbar ({0})': 'Twitch cannot be reached right now ({0})', 'Twitch-Prüfung: {0}': 'Twitch check: {0}', 'Nicht bei Twitch angemeldet.': 'Not signed in to Twitch.',
   'Der Titel braucht 1 bis 140 Zeichen.': 'The title needs 1 to 140 characters.', 'Unbekannte Kategorie': 'Unknown category', 'Titel und Kategorie bei Twitch geändert': 'Title and category changed on Twitch',
 
@@ -226,7 +224,7 @@ export default {
 
   // Momente
   ...same('!clip', 'Port', 'Normal', 'Upload', 'Offline', '{0} s', 'Twitch-Clip: {0}', 'Short: {0}'),
-  'Menü, {0}': 'Menu, {0}', 'Auf Sendung über OBS seit {0}': 'On air via OBS for {0}', 'OBS verbindet neu': 'OBS is reconnecting', 'OBS sendet, dein Bild ist drin': 'OBS is streaming with your picture', 'OBS sendet, Browserquelle fehlt': 'OBS is streaming, browser source missing', 'OBS zeigt das Bild, sendet aber nicht': 'OBS shows the picture but is not streaming', 'OBS sendet seit {0}.': 'OBS has been streaming for {0}.', 'Live gehst du in OBS. OBS sendet gerade nicht.': 'You go live in OBS. OBS is not streaming right now.', 'Live gehst du in OBS. Schalte unter „Zustand“ „OBS überwachen“ ein, dann steht hier, ob OBS sendet.': 'You go live in OBS. Turn on “Monitor OBS” under “Health” to see here whether OBS is streaming.',
+  'Menü, {0}': 'Menu, {0}', 'Es zählen Emotes, Lacher wie KEKW, LOL oder XD und Rufe wie „clip it“. Normale Nachrichten zählen nicht.': 'Emotes, laughs such as KEKW, LOL or XD and calls such as “clip it” count. Normal messages do not.', 'Auf Sendung über OBS seit {0}': 'On air via OBS for {0}', 'OBS verbindet neu': 'OBS is reconnecting', 'OBS sendet, dein Bild ist drin': 'OBS is streaming with your picture', 'OBS sendet, Browserquelle fehlt': 'OBS is streaming, browser source missing', 'OBS zeigt das Bild, sendet aber nicht': 'OBS shows the picture but is not streaming', 'OBS sendet seit {0}.': 'OBS has been streaming for {0}.', 'Live gehst du in OBS. OBS sendet gerade nicht.': 'You go live in OBS. OBS is not streaming right now.', 'Live gehst du in OBS. Schalte unter „Zustand“ „OBS überwachen“ ein, dann steht hier, ob OBS sendet.': 'You go live in OBS. Turn on “Monitor OBS” under “Health” to see here whether OBS is streaming.',
   'Sobald du auf Twitch zugestimmt hast, schließt sich dieses Fenster von selbst.': 'Once you have agreed on Twitch, this window closes by itself.', 'Stream Relay beenden': 'Quit Stream Relay', 'Beendet das Programm und einen laufenden Stream. Schließt du nur das Fenster, läuft Stream Relay im Hintergrund weiter, erreichbar über das Symbol neben der Uhr.': 'Quits the program and any running stream. If you only close the window, Stream Relay keeps running in the background, reachable from the icon next to the clock.',
   'Momente': 'Moments', 'Moment sichern': 'Save moment', 'Momente sichern': 'Save moments',
   'Speichert die letzten 30 Sekunden und 10 Sekunden danach als Video auf diesem PC.': 'Saves the last 30 seconds and the 10 seconds after as a video on this PC.',

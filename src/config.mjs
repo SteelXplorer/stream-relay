@@ -84,7 +84,7 @@ export function updateSettings(patch) {
 }
 export const newIngestKey = () => updateSettings({ ingestKey: makeKey() });
 
-// Die Client-ID ist öffentlich und gehört zur App, nicht zur Person. Sie wird mit weitergegeben.
+// Die Client-ID ist öffentlich und gehört zur App, nicht zur Person. Sie steht fest in app-config.json und wird mit weitergegeben.
 export const clientId = () => readJson(APP_FILE, {}).twitchClientId || '';
 /** Wer dahintersteht, aus app-config.json. Ohne gültigen https-Link bleibt der Spenden-Knopf weg. */
 export function about() {
@@ -93,10 +93,7 @@ export function about() {
 }
 /** GitHub-Projekt, aus dem Updates kommen. Leer: keine Update-Suche. */
 export function repo() { const r = readJson(APP_FILE, {}).repo; return typeof r === 'string' && /^[\w-]{1,39}\/[\w-]{1,100}$/.test(r) ? r : ''; }
-export function setClientId(v) {
-  if (typeof v !== 'string' || !/^[a-z0-9]{20,40}$/.test(v)) throw new Error(t`Das sieht nicht nach einer Twitch-Client-ID aus.`);
-  writeJson(APP_FILE, { ...readJson(APP_FILE, {}), twitchClientId: v });
-}
+
 
 export const PORTS = {
   dashboard: Number(process.env.STREAM_RELAY_PORT) || 8787,

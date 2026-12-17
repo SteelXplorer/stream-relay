@@ -203,11 +203,6 @@ table.vals { width: 100%; border-collapse: collapse; font-size: 13px; font-varia
   <div class="notice" id="updating" hidden><strong>Update wird installiert.</strong><p class="muted">Das dauert meist unter einer Minute. Diese Seite lädt sich danach von selbst neu.</p></div>
   <div class="notice" id="offline" hidden><strong>Stream Relay antwortet nicht.</strong><p class="muted">Öffne „Stream Relay“ im Startmenü oder start.bat, um das Programm wieder zu starten.</p></div>
   <div id="notices">
-  <div class="notice" id="setup" hidden>
-    <strong>Einmalig: Twitch-App hinterlegen</strong>
-    <p class="muted">Lege auf <a href="https://dev.twitch.tv/console/apps/create" target="_blank" rel="noreferrer">dev.twitch.tv</a> eine App an (Client-Typ „Öffentlich“, Weiterleitungs-URL http://localhost) und füge die Client-ID hier ein. Wer das Programm von dir bekommt, braucht diesen Schritt nicht mehr.</p>
-    <form id="clientForm"><input id="clientInput" aria-label="Twitch-Client-ID" placeholder="Client-ID" autocomplete="off" spellcheck="false"><button>Speichern</button></form>
-  </div>
   </div>
 
   <section id="wizard" class="wiz" hidden aria-label="Einrichtung">
@@ -385,6 +380,7 @@ table.vals { width: 100%; border-collapse: collapse; font-size: 13px; font-varia
         <div id="momOn" class="sub" hidden>
           <div id="momAllow" class="gap" hidden><p class="muted">Für den Chat und Twitch-Clips braucht Stream Relay bei Twitch zusätzliche Rechte: Chat lesen und antworten, Clips erstellen.</p><button type="button" data-allow class="twitch">Bei Twitch erlauben</button></div>
           <label>Automatisch, wenn der Chat ausrastet<select name="hype"><option value="off">Nie, nur von Hand</option><option value="low">Nur bei großem Ansturm</option><option value="mid">Normal</option><option value="high">Schon bei wenig Chat</option></select></label>
+          <p class="muted">Es zählen Emotes, Lacher wie KEKW, LOL oder XD und Rufe wie „clip it“. Normale Nachrichten zählen nicht.</p>
           <label class="switch"><input name="momentTwitch" type="checkbox"><span>Auch als Twitch-Clip<small>Nur, wenn du öffentlich auf Twitch live bist.</small></span></label>
           <label>Hochformat für Shorts<select name="shortLayout"><option value="blur">Ganzes Bild, unscharfer Hintergrund</option><option value="crop">Mitte ausschneiden</option></select></label>
           <label class="switch"><input name="shortAuto" type="checkbox"><span>Short sofort erstellen<small>1080 × 1920 für TikTok, Reels und YouTube Shorts.</small></span></label>
@@ -513,7 +509,7 @@ table.vals { width: 100%; border-collapse: collapse; font-size: 13px; font-varia
     <div class="stack">
       <div class="panel lead">
         <div><h3>Twitch-Konto</h3><p class="muted" id="account"></p></div>
-        <div class="row"><button id="login2" class="twitch" hidden>Mit Twitch anmelden</button><button id="editClient" class="plain" hidden>Client-ID ändern</button><button id="logout" hidden>Abmelden</button></div>
+        <div class="row"><button id="login2" class="twitch" hidden>Mit Twitch anmelden</button><button id="logout" hidden>Abmelden</button></div>
       </div>
       <div class="panel">
         <div class="lead">
@@ -573,7 +569,7 @@ const $ = (id) => document.getElementById(id);
 const t = (parts, ...v) => { const k = parts.reduce((a, x, i) => `${a}{${i - 1}}${x}`); return (DICT[k] ?? k).replace(/\{(\d+)\}/g, (_, i) => v[i]); };
 const num = (n, d = 1) => n.toLocaleString(LOCALE, { minimumFractionDigits: d, maximumFractionDigits: d });
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
-let S = null, proto = localStorage.proto || 'srt', revealed = false, confirmStop = 0, editClient = false, confirmQuit = 0, ended = false, shotUrl = null;
+let S = null, proto = localStorage.proto || 'srt', revealed = false, confirmStop = 0, confirmQuit = 0, ended = false, shotUrl = null;
 const seen = {};
 const changed = (k, v) => { const j = JSON.stringify(v); if (seen[k] === j) return false; seen[k] = j; return true; };
 
@@ -619,7 +615,6 @@ function render(s) {
   $('avatar').hidden = !tw.user?.avatar; if (tw.user?.avatar && $('avatar').src !== tw.user.avatar) $('avatar').src = tw.user.avatar;
   $('login2').hidden = !!tw.user || !tw.configured || !!tw.pending; $('logout').hidden = !tw.user;
   $('account').textContent = tw.user ? t`Angemeldet als ${tw.user.name}` : tw.error || t`Nicht angemeldet`;
-  $('setup').hidden = tw.configured && !editClient; $('editClient').hidden = !!tw.user || !tw.configured || !!tw.pending;
   { const d = $('device'); if (tw.pending && !d.open) d.showModal(); else if (!tw.pending && d.open) d.close(); }
   if (tw.pending) { $('deviceCode').textContent = tw.pending.code; $('deviceLink').href = tw.pending.uri; }
 
@@ -1089,8 +1084,6 @@ $('quit').onclick = async () => {
 $('logout').onclick = () => act('twitch/logout');
 $('deviceCancel').onclick = () => act('twitch/cancel');
 $('device').oncancel = (e) => { e.preventDefault(); act('twitch/cancel'); };
-$('clientForm').onsubmit = (e) => { e.preventDefault(); act('twitch/client', { id: $('clientInput').value }).then((ok) => { if (ok) { editClient = false; render(S); } }); };
-$('editClient').onclick = () => { editClient = !editClient; render(S); };
 $('skip').onclick = () => act('skip');
 $('mode').onclick = () => act('mode', { mode: S.source.mode === 'clips' ? 'auto' : 'clips' });
 $('go').onclick = () => {

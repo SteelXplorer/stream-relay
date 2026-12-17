@@ -3,7 +3,7 @@ import path from 'node:path';
 import os from 'node:os';
 import { spawn } from 'node:child_process';
 import { FFMPEG, FFPROBE, MEDIAMTX, OWN, ROOT } from './paths.mjs';
-import { about, clientId, newIngestKey, PORTS, setClientId, settings, updateSettings } from './config.mjs';
+import { about, newIngestKey, PORTS, settings, updateSettings } from './config.mjs';
 import { detectEncoder, encoderName } from './encoder.mjs';
 import { encodeTag, FLV_HEADER, VIDEO } from './flv.mjs';
 import { Mixer } from './mixer.mjs';
@@ -249,7 +249,6 @@ const actions = {
   'record/folder': () => { checkDir(recordDir()); openInShell(recordDir()); },
   'twitch/cancel': () => twitch.cancel(),
   'twitch/logout': async () => { if (settings.target === 'twitch') await stopStream('abgemeldet'); await twitch.logout(); },
-  'twitch/client': async ({ id }) => { const old = clientId(); setClientId(id?.trim?.()); if (old !== clientId() && twitch.user) await twitch.logout(); },
   'push/test': () => sendPush(t`Test von Stream Relay`, t`Push-Nachrichten funktionieren.`, { tag: 'white_check_mark' }),
   'clips/sync': () => { library.sync(); },
   'moments/capture': () => { moments.capture('button'); },
