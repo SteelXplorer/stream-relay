@@ -24,6 +24,7 @@ import { checkDir, defaultRecordDir, recordDir, Recorder } from './record.mjs';
 import { Reports } from './report.mjs';
 import { Chat } from './chat.mjs';
 import { Health } from './health.mjs';
+import { Share } from './share.mjs';
 import { Moments } from './moments.mjs';
 import { problemReport } from './problem.mjs';
 import { decimal, lang, t } from './i18n.mjs';
@@ -46,7 +47,8 @@ if (![FFMPEG, FFPROBE, MEDIAMTX].every((f) => fs.existsSync(f))) {
 const mixer = new Mixer({ nextItem: () => library.next(), stallMs: () => settings.fallbackSeconds * 1000 });
 const output = new Output(mixer, () => settings.bitrate);
 const ingest = new Ingest(mixer);
-const twitch = new Twitch({ onLogin: () => { library.prepareStandby().catch(() => {}); library.sync(); } });
+const twitch = new Twitch({ onLogin: () => { library.prepareStandby().catch(() => {}); library.sync(); share.check(twitch.user); } });
+const share = new Share({ allowed: () => settings.shareName });
 const library = new Library(twitch, () => mixer.refresh());
 const recorder = new Recorder(mixer, (why) => notify(t`Aufnahme beendet`, why, { urgent: true, tag: 'warning' }));
 const reports = new Reports();
@@ -270,6 +272,7 @@ const actions = {
     if ('obsPassword' in patch) throw new Error(t`Das OBS-Passwort wird über „Passwort speichern“ geändert.`);
     const changed = updateSettings(patch);
     if (changed.includes('chat') || changed.includes('moments')) chat.check();
+    if (changed.includes('shareName')) share.check(twitch.user);
     if (changed.includes('obsPort')) health.obs.reconnect();
     if (changed.includes('record')) recordTried = false;
     if (['standbyImage', 'standbyText', 'language'].some((k) => changed.includes(k))) library.prepareStandby().catch((e) => log('error', t`Pausenbild: ${e.message}`));
@@ -314,6 +317,7 @@ server.listen(PORTS.dashboard, '127.0.0.1', async () => {
   mixer.start();
   ingest.start();
   await twitch.init();
+  share.check(twitch.user);
   library.prepareStandby().catch(() => {}); // jetzt ist das Profilbild bekannt
   recorder.finishOld();
   library.sync();

@@ -5,7 +5,7 @@ import { redact } from './log.mjs';
 import { t } from './i18n.mjs';
 
 // Nur diese Einstellungen: Schlüssel, Adressen, Ordner und eigene Texte fehlen mit Absicht
-const SAFE = ['target', 'height', 'fps', 'bitrate', 'fallbackSeconds', 'minPhoneKbps', 'clips', 'clipSource', 'clipCount', 'clipDays', 'clipFrame', 'autoStart', 'autoStopMinutes', 'testMode', 'push', 'chat', 'chatMods', 'record', 'updateCheck', 'language',
+const SAFE = ['target', 'height', 'fps', 'bitrate', 'fallbackSeconds', 'minPhoneKbps', 'clips', 'clipSource', 'clipCount', 'clipDays', 'clipFrame', 'autoStart', 'autoStopMinutes', 'testMode', 'push', 'chat', 'chatMods', 'record', 'updateCheck', 'shareName', 'language',
   'moments', 'hype', 'momentTwitch', 'shortLayout', 'shortAuto', 'obsWatch', 'obsPort'];
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 

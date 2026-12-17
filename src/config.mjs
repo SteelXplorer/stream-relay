@@ -37,6 +37,8 @@ const SCHEMA = {
   clips: [true, bool], // aus: Pausenbild, in OBS durchsichtig
   setupDone: [false, bool],
   updateCheck: [true, bool],
+  shareName: [false, bool], // Twitch-Name an den Entwickler, nur nach Zustimmung
+  shareAsked: [false, bool],
   language: ['auto', oneOf('auto', 'de', 'en')],
   chat: [false, bool],
   chatMods: [true, bool],
@@ -89,8 +91,10 @@ export const clientId = () => readJson(APP_FILE, {}).twitchClientId || '';
 /** Wer dahintersteht, aus app-config.json. Ohne gültigen https-Link bleibt der Spenden-Knopf weg. */
 export function about() {
   const c = readJson(APP_FILE, {}), link = (u) => (typeof u === 'string' && /^https:\/\/[^\s"<>]+$/.test(u) ? u : '');
-  return { author: typeof c.author === 'string' ? c.author : '', url: link(c.authorUrl), donate: link(c.donateUrl) };
+  return { author: typeof c.author === 'string' ? c.author : '', url: link(c.authorUrl), donate: link(c.donateUrl), share: !!devWebhook() };
 }
+/** Discord-Webhook des Entwicklers für den freiwillig geteilten Twitch-Namen. Leer: Es wird nie gefragt. */
+export function devWebhook() { const u = readJson(APP_FILE, {}).devWebhook; return typeof u === 'string' && /^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\/\d{5,25}\/[\w-]{20,100}$/.test(u) ? u : ''; }
 /** GitHub-Projekt, aus dem Updates kommen. Leer: keine Update-Suche. */
 export function repo() { const r = readJson(APP_FILE, {}).repo; return typeof r === 'string' && /^[\w-]{1,39}\/[\w-]{1,100}$/.test(r) ? r : ''; }
 

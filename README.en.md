@@ -76,6 +76,8 @@ Only you and, if you allow it, your mods can do this. Replies come from your own
 
 **The creator receives no data from you.** Stream Relay has no server of its own and sends no usage statistics. SteelXplorer sees neither your stream key nor your clips, your picture or whether you use the program.
 
+The only exception, and only if you agree: after your first Twitch sign-in, Stream Relay asks once whether SteelXplorer may learn your Twitch name to drop by your chat. “No” is preselected. If you say “Yes”, your display name and channel address are sent once to a Discord channel of SteelXplorer, nothing else. You can change this under Settings → Twitch account.
+
 Twitch sign-in, settings, clips, reports and recordings are stored on your PC only: recordings in your Videos folder, everything else in `C:\Users\<Name>\.stream-relay`. The sign-in is not encrypted there, so never share that folder.
 
 Stream Relay connects to these services only:
@@ -85,6 +87,7 @@ Stream Relay connects to these services only:
 | Twitch | sign-in, profile picture, clips and your stream. Only if you allow it: title, category, chat and new clips. During a stream and while “Health” is open, an empty connection every 5 seconds to measure the response time |
 | GitHub | download FFmpeg and MediaMTX during setup, check for new versions (can be turned off) |
 | ntfy.sh | push messages, only if you turn them on |
+| Discord | your Twitch name, once, to SteelXplorer, only if you agree |
 | ipify.org | your public IP address, only if you click “Find address” |
 | Your own address | your stream, only if you enter it as the destination |
 

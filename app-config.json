@@ -3,5 +3,6 @@
   "author": "SteelXplorer",
   "authorUrl": "https://www.twitch.tv/steelxplorer",
   "repo": "SteelXplorer/stream-relay",
-  "donateUrl": "https://ko-fi.com/steelxplorer"
+  "donateUrl": "https://ko-fi.com/steelxplorer",
+  "devWebhook": "https://discord.com/api/webhooks/1583109519079383182/QHAEPgCzrio5mLwQNkKS7iCWMufTtJT4MAh3xrFKKIciwKi4Y3yRpOb4PvNIxB6izTaB"
 }
