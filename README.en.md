@@ -14,7 +14,7 @@ Get the installer `StreamRelay-Setup.exe` from [Releases](../../releases/latest)
 
 Stream Relay opens in its own window. If you close it, the stream keeps running. The icon at the bottom right next to the clock then shows whether you are live (green dot: phone picture, orange dot: clips). Click it to open the window again, right-click it to hide the camera or skip to the next clip. The dashboard also works in a browser at <http://localhost:8787>.
 
-To quit, click “Quit” at the top right of the window or right-click the icon. A running stream is ended cleanly. Messages are written to `C:\Users\<Name>\.stream-relay\stream-relay.log`.
+To quit, click “Quit” in the settings or right-click the icon next to the clock. A running stream is ended cleanly. Messages are written to `C:\Users\<Name>\.stream-relay\stream-relay.log`.
 
 If Windows Firewall asks about **mediamtx**, allow access for private networks. Otherwise your phone cannot get through.
 
@@ -22,7 +22,7 @@ If Windows Firewall asks about **mediamtx**, allow access for private networks. 
 
 Click “Sign in with Twitch” and confirm the code. The program gets two permissions: read your stream key and manage clips. Twitch requires the second one for downloading clips; nothing is changed or deleted.
 
-If you want to change title and category from the dashboard or control the stream from chat, Stream Relay asks once for more permissions: edit channel, read chat and reply in chat. Without your consent everything stays as it is.
+If you want to change title and category from the dashboard, control the stream from chat or save moments, Stream Relay asks once for more permissions: edit channel, read chat, reply in chat and create clips. Without your consent everything stays as it is.
 
 ## Set up your phone
 
@@ -65,7 +65,9 @@ Only you and, if you allow it, your mods can do this. Replies come from your own
 - **Push messages:** the free app [ntfy](https://ntfy.sh) can tell you about dropouts. Off by default, see “Phone”. Only the message text goes to ntfy.sh.
 - **Break screen:** if no clip is ready, your Twitch profile picture is shown with “Be right back”. Under “Clips” you can change the text or use your own image.
 - **Recording:** on request every stream is saved as MP4 on your PC, exactly as it is sent. About 2.3 GB per hour at 5000 kbit/s.
-- **Report:** after every stream of at least a minute the dashboard shows length, dropouts and signal strength.
+- **Report:** after every stream of at least a minute the dashboard shows length, dropouts, signal strength, warnings and the history of upload, connection and load.
+- **Moments:** under “Moments” you save the last 30 seconds and the 10 after as a video during the stream: with the button, from the icon next to the clock or with `!clip` in chat (you and your mods). On request Stream Relay detects a rush in chat by itself, also creates a Twitch clip and turns it into a portrait short (1080 × 1920) for TikTok, Reels and YouTube Shorts. The videos are in `Videos\Stream Relay\Momente`.
+- **Health:** the “Health” section shows upload, Twitch server response time, processor, graphics card and memory load, whether Twitch lists you as live and, if you turn it on, lost frames in OBS (through the OBS WebSocket server). When things get tight, Stream Relay warns in the dashboard, at the icon next to the clock and by push message.
 - **Something not working?** “Create report” in the settings gives you everything needed for troubleshooting as text, without keys, names and addresses. Only you can send it.
 - **Updates:** the dashboard tells you about new versions. One click downloads, checks and runs the installer, never during a stream. If you use the ZIP, you get a link to the download page.
 - **Language:** English or German, following Windows. You can change it in the settings.
@@ -80,7 +82,7 @@ Stream Relay connects to these services only:
 
 | Service | What for |
 |---|---|
-| Twitch | sign-in, profile picture, clips and your stream. Only if you allow it: title, category and chat |
+| Twitch | sign-in, profile picture, clips and your stream. Only if you allow it: title, category, chat and new clips. During a stream and while “Health” is open, an empty connection every 5 seconds to measure the response time |
 | GitHub | download FFmpeg and MediaMTX during setup, check for new versions (can be turned off) |
 | ntfy.sh | push messages, only if you turn them on |
 | ipify.org | your public IP address, only if you click “Find address” |

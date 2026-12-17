@@ -5,7 +5,8 @@ import { redact } from './log.mjs';
 import { t } from './i18n.mjs';
 
 // Nur diese Einstellungen: Schlüssel, Adressen, Ordner und eigene Texte fehlen mit Absicht
-const SAFE = ['target', 'height', 'fps', 'bitrate', 'fallbackSeconds', 'minPhoneKbps', 'clips', 'clipSource', 'clipCount', 'clipDays', 'clipFrame', 'autoStart', 'autoStopMinutes', 'testMode', 'push', 'chat', 'chatMods', 'record', 'updateCheck', 'language'];
+const SAFE = ['target', 'height', 'fps', 'bitrate', 'fallbackSeconds', 'minPhoneKbps', 'clips', 'clipSource', 'clipCount', 'clipDays', 'clipFrame', 'autoStart', 'autoStopMinutes', 'testMode', 'push', 'chat', 'chatMods', 'record', 'updateCheck', 'language',
+  'moments', 'hype', 'momentTwitch', 'shortLayout', 'shortAuto', 'obsWatch', 'obsPort'];
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Entfernt Schlüssel, Namen, Ordner, E-Mail- und Netzwerkadressen. */
@@ -23,7 +24,7 @@ export function anonymize(text, names = []) {
 }
 
 export function problemReport(s, names = []) {
-  const yes = (v) => (v === true ? t`ja` : v === false ? t`nein` : v ?? '-'), p = s.phone, o = s.output;
+  const yes = (v) => (v === true ? t`ja` : v === false ? t`nein` : v ?? '-'), p = s.phone, o = s.output, h = s.health;
   const lines = [
     `Stream Relay ${s.version}`,
     t`Windows ${os.release()}, Node ${process.version}, ${Math.round(os.totalmem() / 2 ** 30)} GB RAM, ${os.cpus().length} Kerne`,
@@ -35,6 +36,8 @@ export function problemReport(s, names = []) {
     t`Twitch: angemeldet ${yes(!!s.twitch.user)}, Fehler: ${s.twitch.error || '-'}; Chat: ${s.chat.state} ${s.chat.error}`,
     t`Clips: ${s.clips.list.filter((c) => c.ready).length} von ${s.clips.list.length} bereit, Fehler: ${s.clips.error || '-'}`,
     t`Aufnahme: ${yes(s.record.active)}, Fehler: ${s.record.error || '-'}`,
+    t`Zustand: ${h.current ? t`CPU ${h.current.cpu ?? '-'} %, RAM ${h.current.ram} %, GPU ${h.current.gpu ?? '-'} %, ${h.current.rtt ?? '-'} ms, Verlust ${h.current.loss ?? '-'} %` : t`wird nicht gemessen`}; Warnungen: ${h.alerts.map((a) => a.id).join(', ') || '-'}`,
+    t`OBS: ${h.obs.state} ${h.obs.error} ${h.obs.version}; Momente: ${s.moments.list.length}, Fehler: ${s.moments.list.find((m) => m.error)?.error || '-'}`,
     t`Firewall: ${s.setup.firewall ? JSON.stringify(s.setup.firewall) : t`nicht geprüft`}, Anschluss: ${s.setup.line ?? t`nicht geprüft`}`,
     t`Netzwerke: ${s.connect.addresses.length}, Tailscale ${yes(!!s.connect.tailscale)}`, '',
     t`Einstellungen:`, ...SAFE.map((k) => `  ${k}: ${settings[k]}`), '',

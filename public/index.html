@@ -31,6 +31,7 @@ p { margin: 0; }
 .muted { color: var(--muted); }
 .num, code { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 .tabs { display: flex; gap: 2px; }
+#menuBtn { display: none; align-items: center; gap: 10px; font-weight: 600; } #menuBtn svg { display: block; }
 .tabs a { color: var(--muted); text-decoration: none; padding: 7px 14px; border-radius: 8px; }
 .tabs a:hover { color: var(--text); } .tabs a[aria-current] { color: var(--text); background: var(--raised); font-weight: 600; }
 .account { margin-left: auto; display: flex; align-items: center; gap: 14px; }
@@ -149,22 +150,55 @@ figure { margin: 0; } figure img { width: 100%; aspect-ratio: 1; display: block;
 details:not(.panel) { margin: 12px 0; } summary { cursor: pointer; color: var(--link); }
 .wizFoot { display: flex; justify-content: space-between; margin-top: 28px; padding-top: 18px; border-top: 1px solid var(--line); }
 button.next { background: var(--text); color: var(--bg); border-color: var(--text); font-weight: 600; padding-inline: 22px; }
+/* Zustand: Kacheln, kleine Liniengrafiken, Warnungen. Farben je Messgröße, gleiche Reihenfolge überall */
+.viz { --s1: #338ced; --s2: #e76624; --s3: #00a888; }
+@media (prefers-color-scheme: light) { .viz { --s1: #257de0; --s2: #f47230; --s3: #00b894; } }
+.tiles { list-style: none; padding: 0; margin: 0 0 16px; display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; }
+.tiles li { background: var(--panel); border-radius: 12px; padding: 12px 16px 14px; border-top: 3px solid var(--line); min-width: 0; }
+.tiles li.bad { border-color: var(--air); }
+.tiles small { display: block; color: var(--muted); font-size: 13px; }
+.tiles b { display: block; font: 600 22px/1.3 var(--mono); font-variant-numeric: tabular-nums; }
+.tiles span { display: block; font-size: 13px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tiles li.bad span { color: var(--air); }
+.charts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; } .charts.one { grid-template-columns: minmax(0, 1fr); }
+.chart { background: var(--panel); border-radius: 14px; padding: 14px 16px 8px; position: relative; min-width: 0; }
+dialog .chart { background: var(--raised); }
+.chart h3 { font-size: 14px; margin: 0; }
+.legend { display: flex; gap: 4px 14px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin: 2px 0 4px; min-height: 4px; }
+.legend i, .tip i { display: inline-block; width: 14px; height: 2px; border-radius: 1px; vertical-align: middle; margin-right: 6px; }
+.chart svg { width: 100%; height: 132px; display: block; overflow: visible; touch-action: none; }
+.chart .grid line { stroke: var(--line); stroke-width: 1; }
+.chart text { fill: var(--muted); font: 11px var(--mono); }
+.chart text.end { fill: var(--text); font-family: inherit; font-size: 12px; }
+.chart .ser { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.chart .hair { stroke: var(--muted); stroke-width: 1; }
+.tip { position: absolute; top: 34px; pointer-events: none; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; font-size: 13px; white-space: nowrap; z-index: 2; box-shadow: 0 4px 14px #0004; }
+.tip div { display: flex; align-items: center; gap: 2px; } .tip b { font-family: var(--mono); margin-right: 6px; font-variant-numeric: tabular-nums; }
+.warn { background: var(--panel); border-left: 4px solid var(--air); border-radius: 10px; padding: 12px 18px; }
+.warn strong { display: block; }
+#hAlerts { margin-bottom: 16px; }
+table.vals { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; margin-top: 12px; }
+.vals th, .vals td { text-align: right; padding: 4px 8px; border-top: 1px solid var(--line); white-space: nowrap; } .vals th { color: var(--muted); font-weight: 500; } .vals th:first-child, .vals td:first-child { text-align: left; }
+.vals-wrap { overflow-x: auto; }
+.moments li { flex-wrap: wrap; } .moments .row { justify-content: flex-end; }
+#repDlg { width: min(760px, 94vw); }
+@media (max-width: 860px) { .charts { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 860px) { .wiz, .split { grid-template-columns: minmax(0, 1fr); } .wiz { gap: 14px; } .split figure { max-width: 230px; } .wizBody { padding: 20px 18px; } }
 @media (max-width: 860px) { .two { grid-template-columns: minmax(0, 1fr); gap: 24px; } .two .side { order: -1; } main, header { padding-inline: 16px; } }
-@media (max-width: 620px) { .tabs { order: 3; width: 100%; } .tabs a { flex: 1; text-align: center; padding-inline: 6px; } .fields, .fields.three, .path { grid-template-columns: minmax(0, 1fr); } .facts { grid-template-columns: 1fr 1fr; } #go, #login { width: 100%; } .tools { margin-left: 0; } #username { display: none; } }
+@media (max-width: 620px) { header { position: relative; } #menuBtn { display: inline-flex; order: 2; margin-left: auto; } .account { order: 3; width: 100%; justify-content: flex-end; } .tabs { display: none; position: absolute; z-index: 6; top: 64px; right: 16px; min-width: 220px; max-width: calc(100% - 32px); flex-direction: column; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px; box-shadow: 0 10px 30px #0006; } .tabs.open { display: flex; } .tabs a { padding: 11px 14px; } .fields, .fields.three, .path { grid-template-columns: minmax(0, 1fr); } .facts { grid-template-columns: 1fr 1fr; } #go, #login { width: 100%; } .tools { margin-left: 0; } #username { display: none; } }
 </style>
 </head>
 <body>
 <header>
   <h1>Stream Relay <a id="byline" class="by" target="_blank" rel="noreferrer" hidden></a></h1>
-  <nav class="tabs" id="tabs" aria-label="Bereiche"><a href="#live">Live</a><a href="#clips">Clips</a><a href="#handy">Handy</a><a href="#einstellungen">Einstellungen</a></nav>
+  <button id="menuBtn" aria-expanded="false" aria-controls="tabs"><svg width="18" height="14" viewBox="0 0 18 14" aria-hidden="true"><path d="M1 1h16M1 7h16M1 13h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="menuName"></span></button>
+  <nav class="tabs" id="tabs" aria-label="Bereiche"><a href="#live">Live</a><a href="#clips">Clips</a><a href="#momente">Momente</a><a href="#zustand">Zustand</a><a href="#handy">Handy</a><a href="#einstellungen">Einstellungen</a></nav>
   <div class="account">
     <span id="headline" class="muted" role="status"></span>
     <img id="avatar" alt="" hidden><span id="username"></span>
-    <button id="quit">Beenden</button>
   </div>
 </header>
-<div class="notice" id="bye" hidden style="max-width:1072px;margin:0 auto"><strong>Stream Relay ist beendet.</strong><p class="muted">Du kannst diesen Tab schließen. Zum Starten „Stream Relay“ im Startmenü oder start.bat öffnen.</p></div>
+<div class="notice" id="bye" hidden style="max-width:1072px;margin:0 auto"><strong>Stream Relay ist beendet.</strong><p class="muted">Du kannst dieses Fenster schließen. Wieder starten lässt sich Stream Relay über das Startmenü oder start.bat.</p></div>
 <main>
   <div class="notice" id="updating" hidden><strong>Update wird installiert.</strong><p class="muted">Das dauert meist unter einer Minute. Diese Seite lädt sich danach von selbst neu.</p></div>
   <div class="notice" id="offline" hidden><strong>Stream Relay antwortet nicht.</strong><p class="muted">Öffne „Stream Relay“ im Startmenü oder start.bat, um das Programm wieder zu starten.</p></div>
@@ -313,6 +347,7 @@ button.next { background: var(--text); color: var(--bg); border-color: var(--tex
         <li class="node" id="nOut"><strong>Ziel</strong><span class="state"></span><span class="num"></span></li>
       </ol>
       <p class="line" id="chanLine" hidden><span id="chanText"></span><button id="chanEdit" class="plain">Titel ändern</button></p>
+      <p class="line" id="hLine" hidden><span id="hText" class="alert"></span><a href="#zustand">Zustand ansehen</a></p>
       <p class="line" id="repLine" hidden><span id="repText" class="muted"></span><button id="repOpen" class="plain">Bericht ansehen</button></p>
     </div>
   </section>
@@ -340,6 +375,47 @@ button.next { background: var(--text); color: var(--bg); border-color: var(--tex
         <label id="standbyTextLabel">Text<input name="standbyText" maxlength="80" placeholder="Gleich geht es weiter" autocomplete="off"></label>
       </form>
       </div>
+    </div>
+  </section>
+
+  <section data-tab="momente" aria-labelledby="tMom" hidden>
+    <div class="title"><h2 id="tMom">Momente</h2><div class="row"><button id="momCapture" class="next">Moment sichern</button><button id="momFolder">Ordner öffnen</button></div></div>
+    <div class="two">
+      <div>
+        <p class="muted" id="momState"></p>
+        <ul class="clips moments" id="momList"></ul>
+      </div>
+      <div class="side">
+      <form class="panel" data-settings>
+        <label class="switch"><input name="moments" type="checkbox"><span>Momente sichern<small>Speichert die letzten 30 Sekunden und 10 Sekunden danach als Video auf diesem PC.</small></span></label>
+        <div id="momOn" class="sub" hidden>
+          <div id="momAllow" class="gap" hidden><p class="muted">Für den Chat und Twitch-Clips braucht Stream Relay bei Twitch zusätzliche Rechte: Chat lesen und antworten, Clips erstellen.</p><button type="button" data-allow class="twitch">Bei Twitch erlauben</button></div>
+          <label>Automatisch, wenn der Chat ausrastet<select name="hype"><option value="off">Nie, nur von Hand</option><option value="low">Nur bei großem Ansturm</option><option value="mid">Normal</option><option value="high">Schon bei wenig Chat</option></select></label>
+          <label class="switch"><input name="momentTwitch" type="checkbox"><span>Auch als Twitch-Clip<small>Nur, wenn du öffentlich auf Twitch live bist.</small></span></label>
+          <label>Hochformat für Shorts<select name="shortLayout"><option value="blur">Ganzes Bild, unscharfer Hintergrund</option><option value="crop">Mitte ausschneiden</option></select></label>
+          <label class="switch"><input name="shortAuto" type="checkbox"><span>Short sofort erstellen<small>1080 × 1920 für TikTok, Reels und YouTube Shorts.</small></span></label>
+          <dl class="cmds"><dt>!clip</dt><dd>Du und deine Mods sichern einen Moment über den Chat.</dd></dl>
+        </div>
+      </form>
+      </div>
+    </div>
+  </section>
+
+  <section data-tab="zustand" aria-labelledby="tHealth" hidden class="viz">
+    <div class="title"><h2 id="tHealth">Zustand</h2><div class="seg" role="group" aria-label="Zeitraum"><button data-range="5">5 Minuten</button><button data-range="30">30 Minuten</button></div></div>
+    <div id="hAlerts"></div>
+    <ul class="tiles" id="hTiles"></ul>
+    <div class="charts" id="hCharts"></div>
+    <div class="stack">
+      <details class="panel"><summary>Werte als Tabelle</summary><div class="vals-wrap" id="hTable"></div></details>
+      <form class="panel" data-settings>
+        <label class="switch"><input name="obsWatch" type="checkbox"><span>OBS überwachen<small>Liest über den WebSocket-Server von OBS mit, ob beim Senden, Zeichnen oder Kodieren Bilder verloren gehen.</small></span></label>
+        <div id="obsOn" class="sub" hidden>
+          <ol class="steps"><li>Öffne in OBS „Werkzeuge“ und dann „WebSocket-Server-Einstellungen“. Schalte den Server ein.</li><li>Ist dort „Authentifizierung aktivieren“ an, kopiere das Passwort mit „Verbindungsinformationen anzeigen“ hierher.</li></ol>
+          <div class="fields"><label>Port<input name="obsPort" type="number" min="1" max="65535" data-num></label><label>Passwort<input id="obsPass" type="password" autocomplete="off" spellcheck="false"></label></div>
+          <div class="row"><button type="button" id="obsPassSave">Passwort speichern</button><span id="obsState" class="muted"></span></div>
+        </div>
+      </form>
     </div>
   </section>
 
@@ -452,6 +528,10 @@ button.next { background: var(--text); color: var(--bg); border-color: var(--tex
         </div>
         <label class="switch" style="margin-top:18px"><input id="updAuto" type="checkbox"><span>Automatisch nach Updates suchen<small>Fragt zweimal am Tag bei GitHub nach. Installiert wird erst, wenn du zustimmst.</small></span></label>
       </div>
+      <div class="panel lead">
+        <div><h3>Stream Relay beenden</h3><p class="muted">Beendet das Programm und einen laufenden Stream. Schließt du nur das Fenster, läuft Stream Relay im Hintergrund weiter, erreichbar über das Symbol neben der Uhr.</p></div>
+        <button id="quit">Beenden</button>
+      </div>
       <form class="panel" data-settings><label>Sprache / Language<select name="language"><option value="auto">Automatisch / Automatic</option><option value="de">Deutsch</option><option value="en">English</option></select></label></form>
       <div class="panel lead">
         <div><h3>Etwas klappt nicht?</h3><p class="muted">Der Problembericht hilft bei der Fehlersuche. Schlüssel, Namen und Adressen werden entfernt.</p></div>
@@ -476,7 +556,7 @@ button.next { background: var(--text); color: var(--bg); border-color: var(--tex
     <div class="row end"><button type="button" data-close>Abbrechen</button><button class="next">Speichern</button></div>
   </form>
 </dialog>
-<dialog id="repDlg" aria-labelledby="repHead"><h2 id="repHead"></h2><dl class="facts" id="repFacts"></dl><div id="repOut"></div><div class="row end"><button data-close>Schließen</button></div></dialog>
+<dialog id="repDlg" aria-labelledby="repHead" class="viz"><h2 id="repHead"></h2><dl class="facts" id="repFacts"></dl><div id="repOut"></div><div id="repCharts" class="charts one" style="margin-top:20px"></div><div class="row end"><button data-close>Schließen</button></div></dialog>
 <dialog id="probDlg" aria-labelledby="probHead">
   <h2 id="probHead">Problembericht</h2>
   <p>Lies kurz drüber, bevor du ihn verschickst. Er enthält Einstellungen und Protokoll. Verschickt wird nichts von selbst.</p>
@@ -587,6 +667,8 @@ function render(s) {
     $('donate').hidden = !a.donate; if (a.donate) $('donate').href = a.donate;
   }
   renderExtras(s);
+  renderMoments(s);
+  renderHealth(s);
   renderConnect(s.connect);
   renderWizard(s);
   $('clipsHint').textContent = cfg.clips ? t`Laufen, solange das Handy nicht sendet` : toObs ? t`Aus: Die Quelle in OBS ist dann durchsichtig` : t`Aus: Stattdessen erscheint das Pausenbild`;
@@ -639,10 +721,181 @@ function showReport(r) {
     li.append(el('span', new Date(o.at).toLocaleTimeString(LOCALE), 'num muted'), el('span', `${o.why === 'weak' ? t`Signal zu schwach` : t`Kein Signal vom Handy`}, ${sec < 90 ? `${sec} s` : when(o.ms)}`)); list.append(li);
   }
   const note = r.reconnects ? t`Die Verbindung zum Ziel wurde ${r.reconnects}× neu aufgebaut.` : '';
-  $('repOut').replaceChildren(...(r.outages.length ? [list] : [el('p', t`Das Handybild lief ohne Ausfall.`, 'good')]), ...(note ? [el('p', note, 'muted')] : []));
+  const warns = el('ul', null, 'log');
+  for (const a of r.alerts ?? []) {
+    const li = el('li'), sec = Math.max(1, Math.round(a.ms / 1000));
+    li.append(el('span', new Date(a.at).toLocaleTimeString(LOCALE), 'num muted'), el('span', `${S.health.texts[a.id] ?? a.id}, ${sec < 90 ? `${sec} s` : when(a.ms)}`)); warns.append(li);
+  }
+  $('repOut').replaceChildren(...(r.outages.length ? [list] : [el('p', t`Das Handybild lief ohne Ausfall.`, 'good')]), ...(note ? [el('p', note, 'muted')] : []),
+    ...(r.alerts?.length ? [el('h3', t`Warnungen`), warns] : []));
   $('repOut').style.marginTop = '20px';
   $('repDlg').showModal();
+  // Verlauf je Minute, falls der Stream mit dieser Version lief
+  const mins = (r.minutes ?? []).map((m) => ({ t: r.start + m.m * 60e3 + 30e3, out: m.out, phone: m.phone || null, rtt: m.rtt, cpu: m.cpu, gpu: m.gpu, ram: m.ram, obsDrop: m.drop }));
+  const fmt = (x) => new Date(x).toLocaleTimeString(LOCALE, { hour: '2-digit', minute: '2-digit' });
+  $('repCharts').hidden = mins.length < 2;
+  if (mins.length >= 2) charts($('repCharts'), mins, { x0: mins[0].t, x1: mins.at(-1).t, left: fmt(r.start), right: fmt(r.end), obs: mins.some((m) => m.obsDrop != null), gpu: mins.some((m) => m.gpu != null), step: 60e3 });
 }
+
+// --- Momente -------------------------------------------------------------------
+const reasonText = (m) => (m.reason === 'hype' ? t`Ansturm im Chat (${m.count} Nachrichten)` : m.reason === 'chat' ? t`!clip von ${m.by}` : t`Von Hand gesichert`);
+function renderMoments(s) {
+  const m = s.moments, cfg = s.settings, tw = s.twitch;
+  $('momOn').hidden = !cfg.moments;
+  $('momCapture').disabled = !m.can; $('momCapture').hidden = !cfg.moments;
+  $('momAllow').hidden = !tw.user || (tw.canChat && tw.canClip) || !!tw.pending;
+  $('momState').textContent = !cfg.moments ? t`Schalte „Momente sichern“ ein. Dann kannst du während des Streams die letzten Sekunden als Video sichern.`
+    : !m.list.length ? (m.can ? t`Noch keine Momente. Klicke auf „Moment sichern“ oder schreib !clip in deinen Chat.` : t`Noch keine Momente. Gesichert wird, während du live bist.`) : t`Gespeichert in ${m.dir}`;
+  if (!changed('moments', m.list)) return;
+  $('momList').replaceChildren(...m.list.map((x) => {
+    const li = el('li'), d = el('div'), row = el('div', null, 'row');
+    const when = new Date(x.at).toLocaleString(LOCALE, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    d.append(el('b', `${when} · ${reasonText(x)}`), el('small', x.state === 'saving' ? t`Wird gespeichert …` : x.error || [t`${x.seconds} s`, x.clipError && t`Kein Twitch-Clip: ${x.clipError}`].filter(Boolean).join(' · ')));
+    const btn = (text, fn, cls = '') => { const b = el('button', text, cls); b.onclick = fn; return b; };
+    if (x.state === 'ready') {
+      row.append(btn(t`Ansehen`, () => act('moments/open', { id: x.id })));
+      if (x.shortState) { const b = btn(x.shortState === 'busy' ? t`Short wird erstellt` : t`Short wartet`, null); b.disabled = true; row.append(b); }
+      else row.append(x.short ? btn(t`Short öffnen`, () => act('moments/open', { id: x.id, what: 'short' })) : btn(t`Short erstellen`, () => act('moments/short', { id: x.id })));
+    }
+    if (x.clipUrl) { const a = el('a', t`Twitch-Clip`, 'btn'); a.href = x.clipUrl; a.target = '_blank'; a.rel = 'noreferrer'; row.append(a); }
+    if (x.state !== 'saving' && !x.shortState) row.append(btn(t`Entfernen`, () => act('moments/remove', { id: x.id }), 'plain'));
+    li.append(d, row); return li;
+  }));
+}
+$('momCapture').onclick = async () => { if (await act('moments/capture')) toast(t`Moment wird gesichert. Die letzten 30 Sekunden und die nächsten 10 kommen hinein.`); };
+$('momFolder').onclick = () => act('moments/folder');
+
+// --- Zustand -------------------------------------------------------------------
+const NS = 'http://www.w3.org/2000/svg';
+const svg = (tag, attrs = {}) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); return e; };
+const pctTxt = (v) => `${num(v, v % 1 && v < 10 ? 1 : 0)} %`;
+const mbitNum = (v) => num(v / 1000);
+const msTxt = (v) => `${Math.round(v)} ms`;
+/** Höchstwert der Achse: gut lesbare Zahl */
+const nice = (v) => { const p = 10 ** Math.floor(Math.log10(Math.max(v, 1e-9))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * p; };
+function chartDefs(o) {
+  return [
+    { id: 'up', title: t`Upload in Mbit/s`, min: 1000, fmt: mbitNum, series: [{ key: 'out', name: t`Gesendet`, c: '--s1' }, { key: 'phone', name: t`Vom Handy`, c: '--s3' }] },
+    { id: 'net', title: t`Antwortzeit des Twitch-Servers in ms`, fmt: (v) => String(Math.round(v)), tip: msTxt, series: [{ key: 'rtt', name: t`Antwortzeit`, c: '--s1' }] },
+    { id: 'load', title: t`Auslastung des PCs in %`, max: 100, fmt: (v) => String(Math.round(v)), tip: pctTxt, series: [{ key: 'cpu', name: t`Prozessor`, c: '--s1' }, ...(o.gpu ? [{ key: 'gpu', name: t`Grafikkarte`, c: '--s2' }] : []), { key: 'ram', name: t`Speicher`, c: '--s3' }] },
+    ...(o.obs ? [{ id: 'obs', title: t`OBS: verlorene Bilder in %`, min: 2, fmt: (v) => num(v, v < 10 && v % 1 ? 1 : 0), tip: pctTxt, series: [{ key: 'obsDrop', name: t`Senden`, c: '--s1' }, { key: 'obsRender', name: t`Zeichnen`, c: '--s2' }, { key: 'obsEncode', name: t`Kodieren`, c: '--s3' }] }] : []),
+  ];
+}
+/** Kleine Liniengrafiken, eine je Messgröße, mit Fadenkreuz und Werten beim Darüberfahren */
+function charts(box, data, o) {
+  const defs = chartDefs(o);
+  if (box.dataset.ids !== defs.map((d) => d.id).join()) {
+    box.dataset.ids = defs.map((d) => d.id).join();
+    box.replaceChildren(...defs.map((d) => {
+      const c = el('div', null, 'chart'), leg = el('p', null, 'legend');
+      if (d.series.length > 1) for (const x of d.series) { const sp = el('span'), i = el('i'); i.style.background = `var(${x.c})`; sp.append(i, x.name); leg.append(sp); }
+      const g = svg('svg', { role: 'img', 'aria-label': d.title }), tip = el('div', null, 'tip'); tip.hidden = true;
+      c.append(el('h3', d.title), leg, g, tip); c.dataset.id = d.id; return c;
+    }));
+  }
+  for (const d of defs) draw(box.querySelector(`[data-id=${d.id}]`), d, data, o);
+}
+function draw(c, d, data, o) {
+  const g = c.querySelector('svg'), tip = c.querySelector('.tip'), W = g.clientWidth || 400, H = 132, L = 36, R = d.series.length > 1 ? 82 : 12, T = 8, B = 20;
+  const vals = data.flatMap((p) => d.series.map((x) => p[x.key])).filter((v) => v != null);
+  const top = d.max ?? nice(Math.max(d.min ?? 1, ...vals) * 1.1);
+  const x = (tm) => L + ((tm - o.x0) / Math.max(1, o.x1 - o.x0)) * (W - L - R), y = (v) => T + (1 - Math.min(v, top) / top) * (H - T - B);
+  g.replaceChildren();
+  const grid = svg('g', { class: 'grid' });
+  for (const f of [0, 0.5, 1]) {
+    grid.append(svg('line', { x1: L, x2: W - R, y1: y(top * f), y2: y(top * f) }));
+    const tx = svg('text', { x: L - 6, y: y(top * f) + 4, 'text-anchor': 'end' }); tx.textContent = d.fmt(top * f); grid.append(tx);
+  }
+  for (const [tx0, label, anchor] of [[L, o.left, 'start'], [W - R, o.right, 'end']]) { const tx = svg('text', { x: tx0, y: H - 4, 'text-anchor': anchor }); tx.textContent = label; grid.append(tx); }
+  g.append(grid);
+  const ends = [];
+  for (const s of d.series) {
+    let path = '', pen = false, last = null, prev = null;
+    for (const p of data) {
+      const v = p[s.key];
+      // Lücke bei fehlendem Wert oder wenn zwischendurch nicht gemessen wurde
+      if (v == null || (prev && p.t - prev > (o.step ?? 2000) * 3)) pen = false;
+      prev = p.t;
+      if (v == null) continue;
+      path += `${pen ? 'L' : 'M'}${x(p.t).toFixed(1)},${y(v).toFixed(1)}`; pen = true; last = v;
+    }
+    if (!path) continue;
+    g.append(svg('path', { d: path, class: 'ser', stroke: `var(${s.c})` }));
+    if (d.series.length > 1 && last != null) ends.push({ s, y: y(last) });
+  }
+  ends.sort((a, b) => a.y - b.y);
+  for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 13) ends[i].y = ends[i - 1].y + 13;
+  for (const e of ends) { const tx = svg('text', { x: W - R + 8, y: e.y + 4, class: 'end' }); tx.textContent = e.s.name; g.append(tx); }
+  const hair = svg('line', { y1: T, y2: H - B, class: 'hair', visibility: 'hidden' }); g.append(hair);
+  g.onpointermove = (ev) => {
+    if (!data.length) return;
+    const px = ev.clientX - g.getBoundingClientRect().left, tm = o.x0 + ((px - L) / Math.max(1, W - L - R)) * (o.x1 - o.x0);
+    const p = data.reduce((a, b) => (Math.abs(b.t - tm) < Math.abs(a.t - tm) ? b : a));
+    hair.setAttribute('x1', x(p.t)); hair.setAttribute('x2', x(p.t)); hair.setAttribute('visibility', 'visible');
+    tip.replaceChildren(el('div', new Date(p.t).toLocaleTimeString(LOCALE), 'muted'), ...d.series.map((s) => {
+      const row = el('div'), i = el('i'); i.style.background = `var(${s.c})`;
+      row.append(i, el('b', p[s.key] == null ? '–' : (d.tip ?? d.fmt)(p[s.key])), el('span', s.name)); return row;
+    }));
+    tip.hidden = false;
+    const left = x(p.t) + 16, w = tip.offsetWidth;
+    tip.style.left = `${left + w > c.clientWidth ? x(p.t) - w : left}px`;
+  };
+  g.onpointerleave = () => { hair.setAttribute('visibility', 'hidden'); tip.hidden = true; };
+}
+
+let hist = [], range = Number(localStorage.range) || 5;
+const tile = (label, value, sub, bad) => { const li = el('li', null, bad ? 'bad' : ''); li.append(el('small', label), el('b', value), el('span', sub || ' ')); return li; };
+function renderHealth(s) {
+  const h = s.health, c = h.current, cfg = s.settings, tw = s.twitch, on = new Set(h.alerts.map((a) => a.id)), live = s.output.state === 'live';
+  $('hLine').hidden = !h.alerts.length;
+  if (h.alerts.length) $('hText').textContent = h.alerts.length > 1 ? t`${h.alerts[0].text} (und ${h.alerts.length - 1} weitere)` : h.alerts[0].text;
+  $('obsOn').hidden = !cfg.obsWatch;
+  $('obsPass').placeholder = cfg.obsPasswordSet ? t`Gespeichert, zum Ändern neu eingeben` : t`Ohne Passwort`;
+  $('obsState').textContent = !cfg.obsWatch ? '' : h.obs.state === 'on' ? t`Verbunden mit OBS (WebSocket ${h.obs.version})` : h.obs.error || t`Verbindung wird aufgebaut`;
+  $('obsState').className = h.obs.state === 'on' ? 'good' : h.obs.state === 'error' ? 'alert' : 'muted';
+  for (const b of document.querySelectorAll('[data-range]')) b.setAttribute('aria-pressed', String(Number(b.dataset.range) === range));
+  if (location.hash !== '#zustand') return;
+  $('hAlerts').replaceChildren(...(h.alerts.length ? h.alerts.map((a) => { const d = el('div', null, 'warn'); d.append(el('strong', a.text), el('p', t`${a.hint} Seit ${new Date(a.at).toLocaleTimeString(LOCALE)}.`, 'muted')); return d; })
+    : [el('p', c && (live || s.obs.viewers) ? t`Alles in Ordnung.` : t`Warnungen gibt es nur während des Streams. Die Werte hier werden gemessen, solange diese Seite offen ist.`, c && (live || s.obs.viewers) ? 'good' : 'muted')]));
+  if (!c) return $('hTiles').replaceChildren();
+  const o = cfg.obsWatch && h.obs.state === 'on';
+  $('hTiles').replaceChildren(
+    tile(t`Upload`, mbit(c.out), c.backlog >= 0.5 ? t`${num(c.backlog)} s Rückstau` : c.phone != null ? t`Handy: ${mbit(c.phone)}` : '', on.has('upload')),
+    tile('Twitch', tw.live ? t`Live` : live && cfg.target === 'twitch' && !cfg.testMode ? t`Noch nicht live` : t`Offline`, tw.live ? t`${tw.live.viewers} Zuschauer` : !tw.user ? t`Nicht angemeldet` : '', on.has('twitchOff')),
+    tile(t`Verbindung`, c.rtt != null ? msTxt(c.rtt) : '–', c.loss != null ? t`${c.loss} % ohne Antwort` : t`Wird gemessen`, on.has('net')),
+    tile(t`Prozessor`, c.cpu != null ? pctTxt(c.cpu) : '–', t`Speicher ${pctTxt(c.ram)}`, on.has('cpu') || on.has('ram')),
+    tile(t`Grafikkarte`, c.gpu != null ? pctTxt(c.gpu) : '–', !h.gpu ? t`Nicht messbar` : c.enc != null ? t`Video-Encoder ${pctTxt(c.enc)}` : '', on.has('gpu')),
+    tile('OBS', o && c.obsDrop != null ? pctTxt(c.obsDrop) : '–', !cfg.obsWatch ? t`Nicht überwacht` : o ? t`verloren, ${c.obsFps} FPS` : h.obs.error || t`Verbindet`, ['obsDrop', 'obsRender', 'obsEncode', 'obsGone'].some((k) => on.has(k))),
+  );
+}
+function drawHealth() {
+  if (!S) return;
+  const x1 = Date.now(), x0 = x1 - range * 60e3, data = hist.filter((p) => p.t >= x0);
+  charts($('hCharts'), data, { x0, x1, left: t`vor ${range} min`, right: t`jetzt`, obs: S.settings.obsWatch, gpu: S.health.gpu });
+  const rows = data.slice(-30).reverse(), cols = [[t`Zeit`, (p) => new Date(p.t).toLocaleTimeString(LOCALE)], [t`Gesendet`, (p) => mbit(p.out)], [t`Vom Handy`, (p) => (p.phone == null ? '–' : mbit(p.phone))],
+    [t`Antwortzeit`, (p) => (p.rtt == null ? '–' : msTxt(p.rtt))], [t`Prozessor`, (p) => (p.cpu == null ? '–' : pctTxt(p.cpu))], [t`Grafikkarte`, (p) => (p.gpu == null ? '–' : pctTxt(p.gpu))], [t`Speicher`, (p) => pctTxt(p.ram)],
+    ...(S.settings.obsWatch ? [[t`OBS verloren`, (p) => (p.obsDrop == null ? '–' : pctTxt(p.obsDrop))]] : [])];
+  if ($('hTable').closest('details').open) {
+    const table = el('table', null, 'vals'), head = el('tr');
+    head.append(...cols.map(([k]) => el('th', k))); table.append(head);
+    for (const p of rows) { const tr = el('tr'); tr.append(...cols.map(([, f]) => el('td', f(p)))); table.append(tr); }
+    $('hTable').replaceChildren(rows.length ? table : el('p', t`Noch keine Werte.`, 'muted'));
+  }
+}
+async function pullHealth() {
+  if (ended) return;
+  if (!document.hidden && location.hash === '#zustand') {
+    try {
+      const add = await (await fetch(`/api/health?since=${hist.at(-1)?.t ?? 0}`)).json();
+      if (add.length) { hist.push(...add); if (hist.length > 900) hist = hist.slice(-900); }
+      drawHealth();
+    } catch { /* poll() zeigt an, wenn das Programm weg ist */ }
+  }
+  setTimeout(pullHealth, 2000);
+}
+for (const b of document.querySelectorAll('[data-range]')) b.onclick = () => { range = localStorage.range = Number(b.dataset.range); range = Number(range); if (S) renderHealth(S); drawHealth(); };
+addEventListener('resize', () => { if (location.hash === '#zustand') drawHealth(); });
+$('obsPassSave').onclick = async () => { if (await act('obs/password', { password: $('obsPass').value })) { $('obsPass').value = ''; toast(t`Gespeichert.`); } };
 
 let updatingSince = 0;
 function renderUpdate(s) {
@@ -900,10 +1153,16 @@ $('standbyPick').onchange = async () => {
 function showTab() {
   const tabs = [...document.querySelectorAll('[data-tab]')], name = tabs.some((x) => `#${x.dataset.tab}` === location.hash) ? location.hash.slice(1) : 'live';
   for (const x of tabs) x.hidden = x.dataset.tab !== name;
-  for (const a of $('tabs').children) if (a.hash === `#${name}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
+  for (const a of $('tabs').children) if (a.hash === `#${name}`) { a.setAttribute('aria-current', 'page'); $('menuName').textContent = a.textContent; $('menuBtn').setAttribute('aria-label', t`Menü, ${a.textContent}`); } else a.removeAttribute('aria-current');
+  menu(false);
   scrollTo(0, 0);
 }
-addEventListener('hashchange', showTab);
+// Schmales Fenster: Bereiche hinter dem Menüknopf
+function menu(open) { $('tabs').classList.toggle('open', open); $('menuBtn').setAttribute('aria-expanded', String(open)); }
+$('menuBtn').onclick = (e) => { e.stopPropagation(); menu(!$('tabs').classList.contains('open')); if ($('tabs').classList.contains('open')) $('tabs').querySelector('[aria-current]')?.focus(); };
+document.addEventListener('click', (e) => { if (!$('tabs').contains(e.target)) menu(false); });
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('tabs').classList.contains('open')) { menu(false); $('menuBtn').focus(); } });
+addEventListener('hashchange', () => { showTab(); if (S) render(S); drawHealth(); });
 const FIELDS = [...document.querySelectorAll('[data-settings] [name]')];
 function show(f) {
   const v = S.settings[f.name];
@@ -991,7 +1250,7 @@ $('sound').onclick = () => {
   $('sound').textContent = video.muted ? t`Ton einschalten` : t`Ton aus`; $('volume').hidden = video.muted;
 };
 $('volume').oninput = () => { video.volume = localStorage.volume = $('volume').value; };
-poll(); shoot(); keepLive();
+poll(); shoot(); keepLive(); pullHealth();
 </script>
 </body>
 </html>

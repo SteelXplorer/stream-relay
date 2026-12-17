@@ -14,7 +14,7 @@ Den Installer `StreamRelay-Setup.exe` gibt es unter [Releases](../../releases/la
 
 Stream Relay öffnet sich als eigenes Fenster. Schließt du es, läuft der Stream weiter. Das Symbol unten rechts neben der Uhr zeigt dann, ob du live bist (grüner Punkt: Handybild, oranger Punkt: Clips). Ein Klick darauf öffnet das Fenster wieder, per Rechtsklick blendest du die Kamera aus oder springst zum nächsten Clip. Das Dashboard geht auch im Browser unter <http://localhost:8787>.
 
-Zum Beenden oben rechts im Fenster auf „Beenden“ klicken oder per Rechtsklick auf das Symbol. Ein laufender Stream wird dabei sauber abgeschlossen. Meldungen stehen in `C:\Users\<Name>\.stream-relay\stream-relay.log`.
+Zum Beenden in den Einstellungen auf „Beenden“ klicken oder per Rechtsklick auf das Symbol neben der Uhr. Ein laufender Stream wird dabei sauber abgeschlossen. Meldungen stehen in `C:\Users\<Name>\.stream-relay\stream-relay.log`.
 
 Fragt die Windows-Firewall nach **mediamtx**, erlaube den Zugriff für private Netzwerke. Sonst kommt das Handy nicht durch.
 
@@ -22,7 +22,7 @@ Fragt die Windows-Firewall nach **mediamtx**, erlaube den Zugriff für private N
 
 Klicke auf „Mit Twitch anmelden“ und bestätige den Code. Das Programm bekommt zwei Rechte: Stream-Schlüssel lesen und Clips verwalten. Das zweite verlangt Twitch für den Clip-Download; verändert oder gelöscht wird nichts.
 
-Möchtest du Titel und Kategorie im Dashboard ändern oder den Stream über den Chat steuern, fragt Stream Relay einmal nach weiteren Rechten: Kanal bearbeiten, Chat lesen und im Chat antworten. Ohne deine Zustimmung bleibt alles wie bisher.
+Möchtest du Titel und Kategorie im Dashboard ändern, den Stream über den Chat steuern oder Momente sichern, fragt Stream Relay einmal nach weiteren Rechten: Kanal bearbeiten, Chat lesen, im Chat antworten und Clips erstellen. Ohne deine Zustimmung bleibt alles wie bisher.
 
 ## Steuerung über den Chat
 
@@ -68,7 +68,9 @@ Empfohlene Apps, beide kostenlos: **Moblin** (iPhone, Einrichtung per QR-Code) u
 - **Updates:** Das Dashboard meldet neue Versionen. Auf Knopfdruck wird der Installer von GitHub geladen, geprüft und gestartet, nie während eines Streams. Wer das ZIP benutzt, bekommt den Link zur Download-Seite.
 - **Pausenbild:** Ist kein Clip bereit, läuft dein Twitch-Profilbild mit „Gleich geht es weiter“. Unter „Clips“ änderst du den Text oder nimmst ein eigenes Bild.
 - **Aufnahme:** Auf Wunsch wird jeder Stream als MP4 auf deinem PC gespeichert. Aufgenommen wird genau das, was auch gesendet wird, bei 5000 kbit/s etwa 2,3 GB pro Stunde.
-- **Bericht:** Nach jedem Stream ab einer Minute zeigt das Dashboard Dauer, Ausfälle und Signalstärke.
+- **Bericht:** Nach jedem Stream ab einer Minute zeigt das Dashboard Dauer, Ausfälle, Signalstärke, Warnungen und den Verlauf von Upload, Verbindung und Auslastung.
+- **Momente:** Unter „Momente“ sicherst du während des Streams die letzten 30 Sekunden und die 10 danach als Video, per Knopf, über das Symbol neben der Uhr oder mit `!clip` im Chat (du und deine Mods). Auf Wunsch erkennt Stream Relay einen Ansturm im Chat selbst, erstellt zusätzlich einen Twitch-Clip und macht daraus ein Short im Hochformat (1080 × 1920) für TikTok, Reels und YouTube Shorts. Die Videos liegen in `Videos\Stream Relay\Momente`.
+- **Zustand:** Der Bereich „Zustand“ zeigt Upload, Antwortzeit des Twitch-Servers, Auslastung von Prozessor, Grafikkarte und Speicher, ob Twitch dich als live führt und, wenn du es einschaltest, verlorene Bilder in OBS (über den WebSocket-Server von OBS). Wird es eng, warnt Stream Relay im Dashboard, am Symbol neben der Uhr und per Push-Nachricht.
 - **Etwas klappt nicht?** In den Einstellungen unter „Bericht erstellen“ bekommst du alles Wichtige für die Fehlersuche als Text, ohne Schlüssel, Namen und Adressen. Verschickt wird er nur von dir selbst.
 - **Sprache:** Deutsch oder Englisch, je nach Windows. Änderbar in den Einstellungen.
 
@@ -82,7 +84,7 @@ Verbindungen ins Internet gibt es nur zu diesen Diensten:
 
 | Dienst | Wofür |
 |---|---|
-| Twitch | Anmeldung, Profilbild, Clips und dein Stream. Nur wenn du es erlaubst: Titel, Kategorie und Chat |
+| Twitch | Anmeldung, Profilbild, Clips und dein Stream. Nur wenn du es erlaubst: Titel, Kategorie, Chat und neue Clips. Während des Streams und solange „Zustand“ offen ist, alle 5 Sekunden ein leerer Verbindungsaufbau, um die Antwortzeit zu messen |
 | GitHub | FFmpeg und MediaMTX beim Einrichten laden, nach neuen Versionen suchen (abschaltbar) |
 | ntfy.sh | Push-Nachrichten, nur wenn du sie einschaltest |
 | ipify.org | deine öffentliche IP-Adresse, nur wenn du auf „Adresse ermitteln“ klickst |

@@ -23,6 +23,8 @@ import { checkUpdate, installUpdate, updateStatus, VERSION, watchUpdates } from 
 import { checkDir, defaultRecordDir, recordDir, Recorder } from './record.mjs';
 import { Reports } from './report.mjs';
 import { Chat } from './chat.mjs';
+import { Health } from './health.mjs';
+import { Moments } from './moments.mjs';
 import { problemReport } from './problem.mjs';
 import { decimal, lang, t } from './i18n.mjs';
 import dgram from 'node:dgram';
@@ -48,13 +50,29 @@ const twitch = new Twitch({ onLogin: () => { library.prepareStandby().catch(() =
 const library = new Library(twitch, () => mixer.refresh());
 const recorder = new Recorder(mixer, (why) => notify(t`Aufnahme beendet`, why, { urgent: true, tag: 'warning' }));
 const reports = new Reports();
+/** Ob gerade jemand zusieht: eigener Stream läuft, OBS zeigt das Bild oder OBS sendet */
+const onAir = () => output.state === 'live' || (settings.target === 'obs' && obs.viewers > 0) || !!health?.obs.stats?.streaming;
+const moments = new Moments({ mixer, clip: async () => {
+  if (!settings.momentTwitch || settings.target !== 'twitch' || settings.testMode || output.state !== 'live' || !twitch.can('clips:edit')) return null;
+  return twitch.createClip();
+} });
+const INGEST = 'ingest.global-contribute.live-video.net';
+const health = new Health({
+  onAir, outKbps: () => output.kbps, backlog: () => (output.running ? output.backlog : 0), phoneKbps: () => (ingest.info.connected ? ingest.info.kbps ?? 0 : null), viewers: () => twitch.live?.viewers ?? null,
+  // Twitch führt den Stream nach über zwei Minuten noch immer nicht als live (im Testmodus ist das normal)
+  twitchOff: (now) => settings.target === 'twitch' && !settings.testMode && output.state === 'live' && !!twitch.user && now - output.connectedAt > 150e3 && twitch.liveAt > output.connectedAt + 60e3 && !twitch.live,
+  target: () => {
+    if (settings.target === 'custom') { try { const u = new URL(settings.customUrl); if (/^rtmps?:$/.test(u.protocol)) return { host: u.hostname, port: Number(u.port) || (u.protocol === 'rtmps:' ? 443 : 1935) }; } catch { /* unten Twitch */ } }
+    return { host: twitch.ingestHost || INGEST, port: 443 };
+  },
+});
 
 mixer.on('switch', (to, why) => log(to === 'live' ? 'ok' : 'warn', `${to === 'live' ? t`Handy-Bild ist auf Sendung` : settings.clips ? t`Clips sind auf Sendung` : t`Handy-Bild ist aus`} (${why})`));
 mixer.on('fileError', (item, e) => { library.markBroken(item.id, t`Datei nicht lesbar`); log('warn', t`„${item.title}“ nicht abspielbar: ${e.message}`); });
 
 // --- Live gehen -------------------------------------------------------------
 let recordTried = false; // nach einem Fehler erst beim nächsten Stream wieder aufnehmen
-let wentAway = 0, armed = true, lastPhone = Date.now();
+let wentAway = 0, armed = true, lastPhone = Date.now(), liveAsked = false;
 
 function startStream() {
   if (output.running) return;
@@ -76,7 +94,12 @@ async function stopStream(reason) {
 }
 
 // --- Steuerung aus dem Twitch-Chat ----------------------------------------------
-const chat = new Chat({ twitch, run: async (cmd) => {
+const chat = new Chat({ twitch, onMessage: (e) => moments.chat(e), run: async (cmd, e) => {
+  if (cmd === 'clip') {
+    const m = moments.capture('chat', { by: e?.chatter_user_name });
+    const clip = await moments.twitchClip(m.id);
+    return clip?.url ? t`Moment gesichert: ${clip.url}` : t`Moment gesichert.`;
+  }
   if (cmd === 'clips') { mixer.setMode('clips'); return settings.clips ? t`Kamera ausgeblendet, es laufen Clips.` : t`Kamera ausgeblendet.`; }
   if (cmd === 'camera') { mixer.setMode('auto'); return ingest.info.connected ? t`Das Handybild kommt gleich zurück.` : t`Das Handybild erscheint, sobald das Handy sendet.`; }
   if (cmd === 'skip') { if (mixer.active === 'live') return t`Gerade ist das Handybild zu sehen.`; mixer.skip(); return t`Nächster Clip.`; }
@@ -101,7 +124,12 @@ function streamState() {
 setInterval(() => {
   notifier.update(streamState(), Date.now());
   reports.tick({ running: output.running, view: mixer.active === 'live' ? 'live' : mixer.mode === 'clips' ? 'hidden' : mixer.weak ? 'weak' : 'lost',
-    phone: ingest.info, viewers: twitch.live?.viewers, reconnects: output.reconnects, test: settings.target === 'twitch' && settings.testMode }, Date.now());
+    phone: ingest.info, viewers: twitch.live?.viewers, reconnects: output.reconnects, test: settings.target === 'twitch' && settings.testMode,
+    health: health.current, alerts: health.alerts.map((a) => a.id) }, Date.now());
+  moments.setOnAir(onAir());
+  // Kurz nach dem Verbindungsaufbau bei Twitch nachsehen, statt bis zu einer Minute zu warten
+  if (output.state === 'live' && settings.target === 'twitch' && !liveAsked && Date.now() - output.connectedAt > 75e3) { liveAsked = true; twitch.checkLive(); }
+  if (output.state !== 'live') liveAsked = false;
   const wantRecord = settings.record && output.running;
   if (!output.running) recordTried = false;
   if (wantRecord && !recorder.active && !recordTried) { recordTried = true; recorder.start(); } else if (!wantRecord && recorder.active) { recordTried = false; recorder.stop(); }
@@ -191,9 +219,10 @@ const status = () => ({
   connect: { addresses: addresses(), tailscale: tailscaleIp(), rtmp: PORTS.rtmp, srt: PORTS.srt, key: settings.ingestKey, path: ingest.path },
   twitch: twitch.status,
   setup, about: about(), version: VERSION, update: updateStatus(),
+  health: health.status, moments: { list: moments.status, can: moments.canCapture, dir: path.join(recordDir(), 'Momente') },
   chat: chat.status, record: { ...recorder.status, defaultDir: defaultRecordDir() }, report: reports.last, standby: { own: library.ownStandby, version: library.standby && standbyId() }, lang: lang(),
   clips: { list: library.list, busy: library.busy, error: library.error, syncedAt: library.syncedAt, folder: OWN },
-  settings: { ...settings, ingestKey: undefined }, encoder: encoderName(), log: recent(),
+  settings: { ...settings, ingestKey: undefined, obsPassword: undefined, obsPasswordSet: !!settings.obsPassword }, encoder: encoderName(), log: recent(),
 });
 
 const actions = {
@@ -214,7 +243,7 @@ const actions = {
   mode: ({ mode }) => { if (!['auto', 'clips'].includes(mode)) throw new Error(t`Unbekannter Modus`); mixer.setMode(mode); },
   skip: () => mixer.skip(),
   'key/new': () => { newIngestKey(); ingest.restartServer(); log('info', t`Neuer Empfangsschlüssel erstellt. Bitte auch in der Handy-App ändern.`); },
-  'twitch/login': ({ extra } = {}) => twitch.login(!!extra || settings.chat),
+  'twitch/login': ({ extra } = {}) => twitch.login(!!extra || settings.chat || settings.moments),
   'twitch/channel': () => twitch.loadChannel(),
   'twitch/channel/set': (c) => twitch.setChannel(c),
   'record/folder': () => { checkDir(recordDir()); openInShell(recordDir()); },
@@ -223,6 +252,12 @@ const actions = {
   'twitch/client': async ({ id }) => { const old = clientId(); setClientId(id?.trim?.()); if (old !== clientId() && twitch.user) await twitch.logout(); },
   'push/test': () => sendPush(t`Test von Stream Relay`, t`Push-Nachrichten funktionieren.`, { tag: 'white_check_mark' }),
   'clips/sync': () => { library.sync(); },
+  'moments/capture': () => { moments.capture('button'); },
+  'moments/short': ({ id }) => moments.short(String(id)),
+  'moments/open': ({ id, what }) => openInShell(moments.path(String(id), what === 'short' ? 'short' : 'video')),
+  'moments/remove': ({ id }) => moments.remove(String(id)),
+  'moments/folder': () => { const d = path.join(recordDir(), 'Momente'); checkDir(d); openInShell(d); },
+  'obs/password': ({ password }) => { updateSettings({ obsPassword: String(password ?? '') }); health.obs.reconnect(); },
   'clips/exclude': ({ id, excluded }) => library.setExcluded(id, !!excluded),
   'clips/folder': () => openInShell(OWN),
   settings: async (patch) => {
@@ -233,8 +268,10 @@ const actions = {
       if (recorder.active) throw new Error(t`Der Ordner lässt sich erst nach der Aufnahme ändern.`);
       if (patch.recordDir) checkDir(String(patch.recordDir));
     }
+    if ('obsPassword' in patch) throw new Error(t`Das OBS-Passwort wird über „Passwort speichern“ geändert.`);
     const changed = updateSettings(patch);
-    if (changed.includes('chat')) chat.check();
+    if (changed.includes('chat') || changed.includes('moments')) chat.check();
+    if (changed.includes('obsPort')) health.obs.reconnect();
     if (changed.includes('record')) recordTried = false;
     if (['standbyImage', 'standbyText', 'language'].some((k) => changed.includes(k))) library.prepareStandby().catch((e) => log('error', t`Pausenbild: ${e.message}`));
     if (changed.includes('language')) library.sync({ fetchTwitch: false });
@@ -256,7 +293,9 @@ const actions = {
 const server = createServer({ status, preview, live: (res, headers, forObs) => streamLive(mixer, res, headers, forObs), link, qr: (q) => qrSvg(link(q)), actions,
   data: {
     categories: async (q) => ({ type: 'application/json; charset=utf-8', body: await twitch.categories(q.get('q')) }),
-    problem: () => ({ type: 'text/plain; charset=utf-8', body: problemReport(status(), [os.userInfo().username, twitch.user?.name, twitch.user?.login, twitch.user?.id, settings.ingestKey, settings.pushTopic]) }),
+    problem: () => ({ type: 'text/plain; charset=utf-8', body: problemReport(status(), [os.userInfo().username, twitch.user?.name, twitch.user?.login, twitch.user?.id, settings.ingestKey, settings.pushTopic, settings.obsPassword]) }),
+    // Verlauf für die Grafik; solange das Dashboard fragt, wird auch ohne Stream gemessen
+    health: async (q) => { health.watch(); return { type: 'application/json; charset=utf-8', body: health.since(Number(q.get('since')) || 0) }; },
     'standby.jpg': async () => ({ type: 'image/jpeg', body: library.standby ? await still(library.standby) : null }),
   },
   uploads: {
@@ -270,6 +309,7 @@ server.listen(PORTS.dashboard, '127.0.0.1', async () => {
   log('info', t`Dashboard: ${DASHBOARD}`);
   if (!process.env.STREAM_RELAY_NO_BROWSER) openDashboard();
   watchUpdates(() => settings.updateCheck);
+  health.start();
   await detectEncoder();
   await library.prepareStandby().catch((e) => log('error', t`Pausenbild: ${e.message}`));
   mixer.start();

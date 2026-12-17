@@ -7,19 +7,19 @@ import { tr } from './i18n.mjs';
 
 const FILE = path.join(DATA, 'twitch.json');
 const SCOPES = 'channel:read:stream_key channel:manage:clips';
-// Wird erst angefragt, wenn jemand Titel ändern oder den Chat zum Steuern nutzen will
-const EXTRA = 'channel:manage:broadcast user:read:chat user:write:chat';
+// Wird erst angefragt, wenn jemand Titel ändern, den Chat nutzen oder Momente als Twitch-Clip sichern will
+const EXTRA = 'channel:manage:broadcast user:read:chat user:write:chat clips:edit';
 const ID = 'https://id.twitch.tv/oauth2';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const post = (url, body) => fetch(url, { method: 'POST', body: new URLSearchParams(body), signal: AbortSignal.timeout(15000) });
 
 /** Twitch-Login per Device Code: kein Client-Secret, kein eigener Webserver im Internet nötig. */
 export class Twitch {
-  user = null; pending = null; error = ''; live = null; channel = null;
+  user = null; pending = null; error = ''; live = null; liveAt = 0; channel = null; ingestHost = '';
   #tok = null; #refreshing = null; #attempt = 0;
 
   constructor({ onLogin }) { this.onLogin = onLogin; }
-  get status() { return { configured: !!clientId(), user: this.user, pending: this.pending, error: this.error, live: this.live, channel: this.channel, canTitle: this.can('channel:manage:broadcast'), canChat: this.can('user:read:chat') }; }
+  get status() { return { configured: !!clientId(), user: this.user, pending: this.pending, error: this.error, live: this.live, channel: this.channel, canTitle: this.can('channel:manage:broadcast'), canChat: this.can('user:read:chat'), canClip: this.can('clips:edit') }; }
   can(scope) { return !!this.#tok?.scopes?.includes(scope); }
 
   #save(t) {
@@ -133,11 +133,14 @@ export class Twitch {
     return j;
   }
 
+  /** Bald nachsehen, ob Twitch den Stream als live führt (nach dem Verbindungsaufbau) */
+  checkLive() { return this.#pollLive(); }
   async #pollLive() {
     if (!this.user) return;
     try {
       const s = (await this.api('streams', [['user_id', this.user.id]])).data[0];
       this.live = s ? { viewers: s.viewer_count, title: s.title, game: s.game_name } : null;
+      this.liveAt = Date.now();
       await this.loadChannel();
     } catch { /* nächster Versuch in einer Minute */ }
   }
@@ -167,9 +170,21 @@ export class Twitch {
       const j = await (await fetch('https://ingest.twitch.tv/ingests', { signal: AbortSignal.timeout(5000) })).json();
       const t = j.ingests?.[0]?.url_template_secure;
       const host = t && new URL(t.replace('{stream_key}', 'x')).hostname;
-      if (host && /(^|\.)(live-video\.net|twitch\.tv)$/.test(host)) tpl = t;
+      if (host && /(^|\.)(live-video\.net|twitch\.tv)$/.test(host)) { tpl = t; this.ingestHost = host; }
     } catch { /* Standardserver verwenden */ }
     return tpl.replace('{stream_key}', key) + (testMode ? '?bandwidthtest=true' : '');
+  }
+
+  /** Clip der letzten Sekunden. Twitch braucht bis zu 15 s, bis er abrufbar ist. */
+  async createClip() {
+    const id = (await this.api('clips', [['broadcaster_id', this.user.id]], null, { method: 'POST' })).data?.[0]?.id;
+    if (!id || !/^[\w-]+$/.test(id)) throw new Error(tr`Twitch hat keinen Clip erstellt.`);
+    for (let i = 0; i < 7; i++) {
+      await sleep(3000);
+      const c = (await this.api('clips', [['id', id]])).data?.[0];
+      if (c) return { id, url: /^https:\/\/([\w-]+\.)?twitch\.tv\//.test(c.url) ? c.url : `https://clips.twitch.tv/${id}` };
+    }
+    throw new Error(tr`Twitch hat den Clip nicht fertiggestellt.`);
   }
 
   async clips({ count, days, skip }) {

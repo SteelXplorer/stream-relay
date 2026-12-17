@@ -51,7 +51,8 @@ static class L {
     { "Stream läuft! Wirklich beenden?", "Stream is running! Really quit?" }, { "Nicht auf Sendung", "Off air" }, { "Auf Sendung", "On air" },
     { "Test läuft", "Test running" }, { "Verbindet", "Connecting" }, { "Handy im Bild", "phone on screen" }, { "Clips im Bild", "clips on screen" },
     { "Stream Relay läuft weiter", "Stream Relay keeps running" }, { "Zum Beenden: Rechtsklick auf dieses Symbol.", "To quit, right-click this icon." },
-    { "Handybild ist auf Sendung", "Phone picture is on air" }, { "Clips sind auf Sendung", "Clips are on air" },
+    { "Handybild ist auf Sendung", "Phone picture is on air" }, { "Moment sichern", "Save moment" }, { "Moment wird gesichert", "Saving moment" },
+    { "Die letzten 30 Sekunden werden gespeichert.", "The last 30 seconds are being saved." }, { "Moment ließ sich nicht sichern.", "Could not save the moment." }, { "Clips sind auf Sendung", "Clips are on air" },
     { "Stream Relay startet ...", "Starting Stream Relay ..." }, { "Der Start hat nicht geklappt.", "Could not start." },
   };
   public static string T(string de) { string en; return En && EN.TryGetValue(de, out en) ? en : de; }
@@ -59,7 +60,8 @@ static class L {
 
 class App : ApplicationContext {
   readonly NotifyIcon tray = new NotifyIcon();
-  readonly ToolStripMenuItem hideCam, skip;
+  readonly ToolStripMenuItem hideCam, skip, moment;
+  HashSet<string> shownAlerts = new HashSet<string>();
   readonly System.Windows.Forms.Timer timer = new System.Windows.Forms.Timer();
   readonly Dictionary<string, Icon> icons = new Dictionary<string, Icon>();
   readonly Icon appIcon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -72,10 +74,14 @@ class App : ApplicationContext {
   public App(EventWaitHandle show) {
     hideCam = new ToolStripMenuItem(L.T("Kamera ausblenden"), null, delegate { Post("mode", "{\"mode\":\"" + (mode == "clips" ? "auto" : "clips") + "\"}"); });
     skip = new ToolStripMenuItem(L.T("Nächster Clip"), null, delegate { Post("skip", "{}"); });
+    moment = new ToolStripMenuItem(L.T("Moment sichern"), null, async delegate {
+      bool ok = await Post("moments/capture", "{}");
+      tray.ShowBalloonTip(3000, "Stream Relay", ok ? L.T("Moment wird gesichert") + ". " + L.T("Die letzten 30 Sekunden werden gespeichert.") : L.T("Moment ließ sich nicht sichern."), ok ? ToolTipIcon.Info : ToolTipIcon.Warning);
+    }) { Visible = false };
     var menu = new ContextMenuStrip();
     menu.Items.Add(new ToolStripMenuItem(L.T("Öffnen"), null, delegate { ShowWindow(); }) { Font = new Font(menu.Font, FontStyle.Bold) });
     menu.Items.Add(new ToolStripSeparator());
-    menu.Items.Add(hideCam); menu.Items.Add(skip);
+    menu.Items.Add(hideCam); menu.Items.Add(skip); menu.Items.Add(moment);
     menu.Items.Add(new ToolStripSeparator());
     menu.Items.Add(new ToolStripMenuItem(L.T("Beenden"), null, delegate { Quit(); }));
     tray.ContextMenuStrip = menu;
@@ -181,10 +187,24 @@ class App : ApplicationContext {
     string tip = "Stream Relay\n" + (obs ? "OBS" : state) + ", " + picture;
     tray.Text = tip.Length > 63 ? tip.Substring(0, 63) : tip;
     string color = outState == "live" || obs ? (active == "live" ? "green" : "orange") : outState == "connecting" ? "orange" : "";
+    // Warnungen zum Zustand: Punkt wird orange, bei verstecktem Fenster einmal melden
+    var alerts = new HashSet<string>(); object list; var health = Obj(s, "health");
+    if (health != null && health.TryGetValue("alerts", out list) && list is object[]) {
+      foreach (var o in (object[])list) {
+        var a = o as Dictionary<string, object>; string id = Str(a, "id");
+        if (id == "") continue;
+        alerts.Add(id);
+        if (!shownAlerts.Contains(id) && (window == null || !window.Visible)) tray.ShowBalloonTip(6000, Str(a, "text"), Str(a, "hint"), ToolTipIcon.Warning);
+      }
+    }
+    shownAlerts = alerts;
+    if (alerts.Count > 0 && color == "green") color = "orange";
     tray.Icon = IconWith(color);
 
     hideCam.Text = L.T("Kamera ausblenden"); hideCam.Checked = mode == "clips";
     skip.Text = L.T("Nächster Clip"); skip.Enabled = active == "file";
+    var mom = Obj(s, "moments"); moment.Text = L.T("Moment sichern");
+    moment.Visible = Str(Obj(s, "settings"), "moments") == "True"; moment.Enabled = Str(mom, "can") == "True";
     ((ToolStripMenuItem)tray.ContextMenuStrip.Items[0]).Text = L.T("Öffnen");
     ((ToolStripMenuItem)tray.ContextMenuStrip.Items[tray.ContextMenuStrip.Items.Count - 1]).Text = L.T("Beenden");
 

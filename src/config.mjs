@@ -47,6 +47,14 @@ const SCHEMA = {
   autoStart: [false, bool],
   autoStopMinutes: [0, int(0, 720)],
   testMode: [false, bool],
+  moments: [false, bool], // Momente: die letzten Sekunden als Video sichern
+  hype: ['mid', oneOf('off', 'low', 'mid', 'high')], // automatisch bei viel Chat, 'off' = nur von Hand
+  momentTwitch: [true, bool],
+  shortLayout: ['blur', oneOf('blur', 'crop')],
+  shortAuto: [false, bool],
+  obsWatch: [false, bool],
+  obsPort: [4455, int(1, 65535)],
+  obsPassword: ['', (v) => (typeof v === 'string' && v.length <= 100 && !/\p{Cc}/u.test(v) ? v : undefined)],
   push: [false, bool],
   pushTopic: [() => `stream-relay-${makeKey()}${makeKey()}`, (v) => (typeof v === 'string' && /^stream-relay-[a-z0-9]{24}$/.test(v) ? v : undefined)],
   target: ['twitch', oneOf('twitch', 'obs', 'custom')],
