@@ -90,10 +90,6 @@ Add custom commands with a fixed reply, such as `!discord` or `!setup`, under �
 
 **The creator receives no data from you.** Stream Relay has no server of its own and sends no usage statistics. SteelXplorer sees neither your stream key nor your clips, your picture or whether you use the program.
 
-Exceptions, only if you agree: after your first Twitch sign-in, Stream Relay asks once whether SteelXplorer may learn your Twitch name to drop by your chat. “No” is preselected. If you say “Yes”, your display name and channel address are sent once to a Discord channel of SteelXplorer, nothing else. You can change this under Settings → Twitch account.
-
-After a crash, Stream Relay asks at the next start whether the problem report may go to SteelXplorer. Keys, names and addresses are removed from it, and you can view it first. Under Settings you can choose “Always” or “Never”.
-
 Twitch sign-in, settings, clips, reports and recordings are stored on your PC only: recordings in your Videos folder, everything else in `C:\Users\<Name>\.stream-relay`. The sign-in is not encrypted there, so never share that folder.
 
 Stream Relay connects to these services only:
@@ -103,7 +99,6 @@ Stream Relay connects to these services only:
 | Twitch | sign-in, profile picture, clips and your stream. Only if you allow it: title, category, chat and new clips. During a stream and while “Health” is open, an empty connection every 5 seconds to measure the response time |
 | GitHub | download FFmpeg and MediaMTX during setup, check for new versions (can be turned off), Whisper only for subtitles |
 | ntfy.sh | push messages, only if you turn them on |
-| Discord | your Twitch name, once, to SteelXplorer, and crash reports, each only if you agree |
 | Hugging Face | language model for subtitles, only if you turn them on |
 | ipify.org | your public IP address, only if you click “Find address” |
 | Your own address | your stream, only if you enter it as the destination |
@@ -112,7 +107,7 @@ You can withdraw access to your Twitch account at any time in the [Twitch settin
 
 ## For developers
 
-`npm test` checks receiving, switching and reconnecting with real streams, locally only. No npm packages are used. If you distribute your own variant, copy `.env.example` to `.env` and put your own Twitch client ID there, optionally a Discord webhook too. `.env` never goes into the repo; `npm run release` writes the values into the package. `npm run release` builds the ZIP and, with [Inno Setup](https://jrsoftware.org/isinfo.php) in `tools\InnoSetup`, the installer. It signs when `SIGN_THUMBPRINT` (certificate in the Windows store or on a token) or `SIGN_PFX` and `SIGN_PASSWORD` are set; `signtool.exe` from the Windows SDK is found automatically or given with `SIGN_TOOL`, the timestamp service with `SIGN_TIMESTAMP`.
+`npm test` checks receiving, switching and reconnecting with real streams, locally only. No npm packages are used. If you distribute your own variant, copy `.env.example` to `.env` and put your own Twitch client ID there. `.env` never goes into the repo; `npm run release` writes the values into the package. `npm run release` builds the ZIP and, with [Inno Setup](https://jrsoftware.org/isinfo.php) in `tools\InnoSetup`, the installer. It signs when `SIGN_THUMBPRINT` (certificate in the Windows store or on a token) or `SIGN_PFX` and `SIGN_PASSWORD` are set; `signtool.exe` from the Windows SDK is found automatically or given with `SIGN_TOOL`, the timestamp service with `SIGN_TIMESTAMP`.
 
 FFmpeg (GPL) and MediaMTX (MIT) are downloaded by each user directly from their makers and are not part of the package.
 

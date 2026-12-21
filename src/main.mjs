@@ -29,7 +29,6 @@ import { checkDir, defaultRecordDir, recordDir, Recorder } from './record.mjs';
 import { Reports } from './report.mjs';
 import { Chat } from './chat.mjs';
 import { Health } from './health.mjs';
-import { Crashes, Share } from './share.mjs';
 import { Moments } from './moments.mjs';
 import { anonymize, problemReport } from './problem.mjs';
 import { decimal, lang, t } from './i18n.mjs';
@@ -53,18 +52,14 @@ const mixer = new Mixer({ nextItem: () => library.next(), stallMs: () => setting
 const output = new Output(mixer, () => settings.bitrate);
 const ingest = new Ingest(mixer);
 const device = new Device();
-const twitch = new Twitch({ onLogin: () => { library.prepareStandby().catch(() => {}); library.sync(); share.check(twitch.user); } });
-const share = new Share({ allowed: () => settings.shareName });
-const crashes = new Crashes({ mode: () => settings.crashReports });
+const twitch = new Twitch({ onLogin: () => { library.prepareStandby().catch(() => {}); library.sync(); } });
 const privateNames = () => [os.userInfo().username, twitch.user?.name, twitch.user?.login, twitch.user?.id, settings.ingestKey, settings.pushTopic, settings.obsPassword, settings.phoneKey, device.city, device.wifi];
-// Absturz: Bericht sichern, damit er beim nächsten Start (mit Zustimmung) an den Entwickler gehen kann
+// Absturz: Fehler ins Protokoll schreiben und beenden. Es wird nichts nach außen gesendet.
 let crashed = false;
 for (const ev of ['uncaughtException', 'unhandledRejection']) process.on(ev, (e) => {
   if (crashed) return; crashed = true;
   const err = anonymize(e?.stack || String(e), privateNames());
   try { console.error(e); log('error', t`Absturz: ${err.split('\n')[0]}`); } catch { /* weiter */ }
-  let report = ''; try { report = problemReport(status(), privateNames()); } catch (x) { report = String(x); }
-  crashes.save(err, VERSION, report);
   process.exit(1);
 });
 const library = new Library(twitch, () => mixer.refresh());
@@ -298,7 +293,6 @@ const status = () => ({
   device: device.status,
   whisper: { ...whisper.status(settings.subtitles), nvidia: encoderName() === 'NVIDIA NVENC' },
   twitch: twitch.status,
-  crash: crashes.status,
   setup, about: about(), version: VERSION, update: updateStatus(),
   health: health.status, moments: { list: moments.status, can: moments.canCapture, dir: path.join(recordDir(), 'Momente') },
   chat: chat.status, record: { ...recorder.status, defaultDir: defaultRecordDir() }, report: reports.last, standby: { own: library.ownStandby, version: library.standby && standbyId() }, lang: lang(),
@@ -329,8 +323,6 @@ const actions = {
   'twitch/channel/set': (c) => twitch.setChannel(c),
   'record/folder': () => { checkDir(recordDir()); openInShell(recordDir()); },
   'twitch/cancel': () => twitch.cancel(),
-  'crash/send': async ({ always }) => { if (always) updateSettings({ crashReports: 'always' }); await crashes.submit(); },
-  'crash/drop': ({ never }) => { if (never) updateSettings({ crashReports: 'never' }); crashes.drop(); },
   'twitch/logout': async () => { if (settings.target === 'twitch') await stopStream('abgemeldet'); await twitch.logout(); },
   'push/test': () => sendPush(t`Test von Stream Relay`, t`Push-Nachrichten funktionieren.`, { tag: 'white_check_mark' }),
   'clips/sync': () => { library.sync(); },
@@ -357,7 +349,6 @@ const actions = {
     if ('obsPassword' in patch) throw new Error(t`Das OBS-Passwort wird über „Passwort speichern“ geändert.`);
     const changed = updateSettings(patch);
     if (changed.includes('chat') || changed.includes('moments')) chat.check();
-    if (changed.includes('shareName')) share.check(twitch.user);
     if (changed.includes('obsPort')) health.obs.reconnect();
     if (changed.includes('phoneWhere')) device.whereChanged();
     if (changed.includes('record')) recordTried = false;
@@ -384,7 +375,6 @@ const server = createServer({ status, preview, live: (res, headers, forObs) => s
     problem: () => ({ type: 'text/plain; charset=utf-8', body: problemReport(status(), privateNames()) }),
     'moment.jpg': (q) => { const f = moments.thumbFile(q.get('id') ?? ''); return { type: 'image/jpeg', body: fs.existsSync(f) ? fs.readFileSync(f) : null }; },
     device: () => ({ type: 'application/json; charset=utf-8', body: JSON.stringify(device.status) }),
-    crash: () => ({ type: 'text/plain; charset=utf-8', body: crashes.pending ? `${crashes.pending.error}\n\n${crashes.pending.report}` : '' }),
     // Verlauf für die Grafik; solange das Dashboard fragt, wird auch ohne Stream gemessen
     health: async (q) => { health.watch(); return { type: 'application/json; charset=utf-8', body: health.since(Number(q.get('since')) || 0) }; },
     'standby.jpg': async () => ({ type: 'image/jpeg', body: library.standby ? await still(library.standby) : null }),
@@ -406,8 +396,6 @@ server.listen(PORTS.dashboard, '127.0.0.1', async () => {
   mixer.start();
   ingest.start();
   await twitch.init();
-  share.check(twitch.user);
-  crashes.start();
   library.prepareStandby().catch(() => {}); // jetzt ist das Profilbild bekannt
   recorder.finishOld();
   library.sync();

@@ -92,10 +92,6 @@ Empfohlene Apps, beide kostenlos: **Moblin** (iPhone, Einrichtung per QR-Code) u
 
 **Der Ersteller bekommt keine Daten von dir.** Stream Relay hat keinen eigenen Server und sendet keine Nutzungsstatistik. SteelXplorer sieht also weder deinen Stream-Schlüssel noch deine Clips, dein Bild oder ob du das Programm benutzt.
 
-Ausnahmen, nur wenn du zustimmst: Nach der ersten Twitch-Anmeldung fragt Stream Relay einmal, ob SteelXplorer deinen Twitch-Namen erfahren darf, um mal in deinem Chat vorbeizuschauen. „Nein“ ist vorausgewählt. Bei „Ja“ gehen einmalig dein Anzeigename und die Adresse deines Kanals an einen Discord-Kanal von SteelXplorer, sonst nichts. Ändern lässt sich das unter Einstellungen → Twitch-Konto.
-
-Nach einem Absturz fragt Stream Relay beim nächsten Start, ob der Problembericht an SteelXplorer gehen darf. Schlüssel, Namen und Adressen sind daraus entfernt, du kannst ihn vorher ansehen. Unter Einstellungen lässt sich „Immer“ oder „Nie“ festlegen.
-
 Twitch-Anmeldung, Einstellungen, Clips, Berichte und Aufnahmen liegen nur auf deinem PC, die Aufnahmen im Ordner „Videos“, alles andere unter `C:\Users\<Name>\.stream-relay`. Die Anmeldung ist dort nicht verschlüsselt. Gib den Ordner deshalb nie weiter.
 
 Verbindungen ins Internet gibt es nur zu diesen Diensten:
@@ -105,7 +101,6 @@ Verbindungen ins Internet gibt es nur zu diesen Diensten:
 | Twitch | Anmeldung, Profilbild, Clips und dein Stream. Nur wenn du es erlaubst: Titel, Kategorie, Chat und neue Clips. Während des Streams und solange „Zustand“ offen ist, alle 5 Sekunden ein leerer Verbindungsaufbau, um die Antwortzeit zu messen |
 | GitHub | FFmpeg und MediaMTX beim Einrichten laden, nach neuen Versionen suchen (abschaltbar), Whisper nur für Untertitel |
 | ntfy.sh | Push-Nachrichten, nur wenn du sie einschaltest |
-| Discord | Einmalig dein Twitch-Name an SteelXplorer und Absturzberichte, jeweils nur wenn du zustimmst |
 | Hugging Face | Sprachmodell für Untertitel, nur wenn du sie einschaltest |
 | ipify.org | deine öffentliche IP-Adresse, nur wenn du auf „Adresse ermitteln“ klickst |
 | Eigene Adresse | dein Stream, nur wenn du sie als Ziel einträgst |
@@ -114,7 +109,7 @@ Den Zugriff auf dein Twitch-Konto kannst du jederzeit in den [Twitch-Einstellung
 
 ## Für Entwickler
 
-`npm test` prüft Empfang, Umschalten und Wiederverbinden mit echten Streams, nur lokal. Es werden keine npm-Pakete verwendet. Wer eine eigene Variante verteilt, kopiert `.env.example` nach `.env` und trägt dort eine eigene Twitch-Client-ID ein, optional auch einen Discord-Webhook. `.env` kommt nie ins Repo; `npm run release` schreibt die Werte ins Paket.
+`npm test` prüft Empfang, Umschalten und Wiederverbinden mit echten Streams, nur lokal. Es werden keine npm-Pakete verwendet. Wer eine eigene Variante verteilt, kopiert `.env.example` nach `.env` und trägt dort eine eigene Twitch-Client-ID ein. `.env` kommt nie ins Repo; `npm run release` schreibt die Werte ins Paket.
 
 `npm run release` baut das ZIP und, wenn [Inno Setup](https://jrsoftware.org/isinfo.php) unter `tools\InnoSetup` liegt, auch den Installer. Signiert wird, wenn `SIGN_THUMBPRINT` (Zertifikat im Windows-Speicher oder auf einem Token) oder `SIGN_PFX` und `SIGN_PASSWORD` gesetzt sind; `signtool.exe` aus dem Windows SDK wird selbst gefunden oder über `SIGN_TOOL` angegeben, der Zeitstempeldienst über `SIGN_TIMESTAMP`.
 

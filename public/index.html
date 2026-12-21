@@ -229,7 +229,7 @@ table.vals { width: 100%; border-collapse: collapse; font-size: 13px; font-varia
       <div data-step="0">
         <h2>Mit Twitch verbinden</h2>
         <p>Damit landet dein Stream auf deinem Kanal, und deine Clips werden als Ersatzprogramm geladen.</p>
-        <p class="muted">Deine Anmeldung wird nur auf diesem PC gespeichert. Der Entwickler von Stream Relay bekommt keine Daten von dir, außer du erlaubst ihm danach ausdrücklich, deinen Twitch-Namen zu erfahren.</p>
+        <p class="muted">Deine Anmeldung wird nur auf diesem PC gespeichert. Der Entwickler von Stream Relay bekommt keine Daten von dir.</p>
         <div id="wizNotices"></div>
         <p id="wizUser" class="good"></p>
         <button id="wizLogin" class="twitch">Mit Twitch anmelden</button>
@@ -599,8 +599,6 @@ table.vals { width: 100%; border-collapse: collapse; font-size: 13px; font-varia
           <div><h3>Twitch-Konto</h3><p class="muted" id="account"></p></div>
           <div class="row"><button id="login2" class="twitch" hidden>Mit Twitch anmelden</button><button id="logout" hidden>Abmelden</button></div>
         </div>
-        <form class="panel" id="shareForm" data-settings hidden><label class="switch"><input name="shareName" type="checkbox"><span>Twitch-Namen dem Entwickler mitteilen<small>Sendet einmalig nur deinen Twitch-Namen, damit er mal in deinem Chat vorbeischauen kann. Ein schon gesendeter Name lässt sich nicht zurückholen.</small></span></label></form>
-        <form class="panel" id="crashForm" data-settings hidden><label>Nach einem Absturz den Problembericht an den Entwickler senden<select name="crashReports"><option value="ask">Jedes Mal fragen</option><option value="always">Immer, ohne zu fragen</option><option value="never">Nie</option></select></label></form>
         </div>
       </div>
       <div class="group" id="set-programm">
@@ -645,20 +643,6 @@ table.vals { width: 100%; border-collapse: collapse; font-size: 13px; font-varia
   <p class="code" id="deviceCode"></p>
   <p class="muted">Sobald du auf Twitch zugestimmt hast, schließt sich dieses Fenster von selbst.</p>
   <div class="row end"><button id="deviceCancel" class="plain">Abbrechen</button><a id="deviceLink" class="btn next" target="_blank" rel="noreferrer">Twitch-Seite öffnen</a></div>
-</dialog>
-<dialog id="crashDlg" aria-labelledby="crashHead">
-  <h2 id="crashHead">Stream Relay ist abgestürzt</h2>
-  <p>Beim letzten Mal ist Stream Relay unerwartet beendet worden. Darf der Problembericht an den Entwickler gehen, damit er den Fehler beheben kann?</p>
-  <p class="muted">Schlüssel, Namen und Adressen sind entfernt. <a id="crashView" href="/api/crash" target="_blank" rel="noreferrer">Bericht ansehen</a></p>
-  <p class="muted" id="crashErr" style="font-family:var(--mono);font-size:12px"></p>
-  <label class="switch"><input id="crashAlways" type="checkbox"><span>Künftig ohne Nachfrage entscheiden<small>Gilt dann auch für spätere Abstürze. Ändern lässt es sich unter Einstellungen.</small></span></label>
-  <div class="row end"><button id="crashNo">Nicht senden</button><button id="crashYes" class="next">Senden</button></div>
-</dialog>
-<dialog id="shareDlg" aria-labelledby="shareHead">
-  <h2 id="shareHead">Darf der Entwickler mal vorbeischauen?</h2>
-  <p>Stream Relay ist kostenlos. Der Entwickler freut sich zu sehen, wer es nutzt, und schaut gern mal in deinem Chat vorbei. Dafür würde einmalig dein Twitch-Name an ihn gesendet, sonst nichts.</p>
-  <p class="muted">Das kannst du jederzeit unter Einstellungen → Twitch-Konto ändern.</p>
-  <div class="row end"><button id="shareNo" autofocus>Nein, danke</button><button id="shareYes" class="next">Ja, gern</button></div>
 </dialog>
 <dialog id="chanDlg" aria-labelledby="chanHead">
   <h2 id="chanHead">Titel und Kategorie</h2>
@@ -733,15 +717,7 @@ function render(s) {
   $('login2').hidden = !!tw.user || !tw.configured || !!tw.pending; $('logout').hidden = !tw.user;
   $('account').textContent = tw.user ? t`Angemeldet als ${tw.user.name}` : tw.error || t`Nicht angemeldet`;
   { const d = $('device'); if (tw.pending && !d.open) d.showModal(); else if (!tw.pending && d.open) d.close(); }
-  // Einmal nach der Anmeldung fragen, ob der Entwickler den Twitch-Namen erfahren darf. Ohne Antwort wird nichts gesendet.
-  $('shareForm').hidden = !s.about.share || !tw.user;
   if (changed('texts', [JSON.stringify(cfg.chatTexts)])) renderTexts(cfg.chatTexts);
-  // Nach einem Absturz einmal fragen, ob der Bericht an den Entwickler darf
-  $('crashForm').hidden = !s.about.share;
-  if (s.crash && cfg.crashReports === 'ask' && !crashAsked && $('wizard').hidden && !document.querySelector('dialog[open]')) {
-    crashAsked = true; $('crashErr').textContent = s.crash.error; $('crashDlg').showModal();
-  }
-  if (s.about.share && tw.user && !cfg.shareAsked && !tw.pending && $('wizard').hidden && !document.querySelector('dialog[open]')) $('shareDlg').showModal();
   if (tw.pending) { $('deviceCode').textContent = tw.pending.code; $('deviceLink').href = tw.pending.uri; }
 
   $('screen').classList.toggle('air', live);
@@ -1268,13 +1244,7 @@ $('quit').onclick = async () => {
 $('logout').onclick = () => act('twitch/logout');
 $('deviceCancel').onclick = () => act('twitch/cancel');
 // Eigene Chat-Befehle: Zeilen aus Name und Antwort, gespeichert erst mit „Befehle speichern“
-let textDirty = false, crashAsked = false;
-const crashAnswer = async (yes) => {
-  const always = $('crashAlways').checked; $('crashDlg').close();
-  if (yes) { if (await act('crash/send', { always })) toast(t`Danke! Der Bericht ist beim Entwickler.`); } else await act('crash/drop', { never: always });
-};
-$('crashYes').onclick = () => crashAnswer(true); $('crashNo').onclick = () => crashAnswer(false);
-$('crashDlg').oncancel = (e) => { e.preventDefault(); $('crashDlg').close(); };
+let textDirty = false;
 function textRow(x = { cmd: '', text: '' }) {
   const row = el('div', '', 'row'), c = el('input'), v = el('input'), del = el('button', t`Entfernen`, 'plain');
   c.className = 'cmd'; c.placeholder = t`!befehl`; c.value = x.cmd ? `!${x.cmd}` : ''; c.maxLength = 21; c.setAttribute('aria-label', t`Befehl`);
@@ -1291,9 +1261,6 @@ $('textSave').onclick = async () => {
   if (bad) return toast(t`Jeder Befehl braucht einen Namen aus 2 bis 20 Buchstaben oder Ziffern und eine Antwort.`);
   if (await act('settings', { chatTexts: list })) { textDirty = false; renderTexts(S.settings.chatTexts); toast(t`Gespeichert.`); }
 };
-const shareAnswer = (yes) => { $('shareDlg').close(); act('settings', { shareName: yes, shareAsked: true }).then((ok) => ok && yes && toast(t`Danke! Dein Twitch-Name wird übermittelt.`)); };
-$('shareYes').onclick = () => shareAnswer(true); $('shareNo').onclick = () => shareAnswer(false);
-$('shareDlg').oncancel = (e) => { e.preventDefault(); shareAnswer(false); };
 $('device').oncancel = (e) => { e.preventDefault(); act('twitch/cancel'); };
 $('skip').onclick = () => act('skip');
 $('mode').onclick = () => act('mode', { mode: S.source.mode === 'clips' ? 'auto' : 'clips' });

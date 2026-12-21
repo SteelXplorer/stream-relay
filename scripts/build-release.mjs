@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { ROOT } from '../src/paths.mjs';
-import { clientId, devWebhook, readJson, writeJson } from '../src/config.mjs';
+import { clientId, readJson, writeJson } from '../src/config.mjs';
 import { buildApp } from './build-app.mjs';
 
 // Optional signieren. Nichts davon steht im Repo, alles kommt aus Umgebungsvariablen:
@@ -33,11 +33,10 @@ fs.mkdirSync(path.join(dir, 'runtime'), { recursive: true });
 for (const f of ['src', 'public', 'package.json', 'app-config.json', 'start.bat', 'README.md', 'README.en.md', 'LICENSE', 'licenses', 'scripts/setup.mjs', 'scripts/launch.mjs', 'scripts/stop.mjs']) {
   fs.cpSync(path.join(ROOT, f), path.join(dir, f), { recursive: true });
 }
-// Geheimnisse stehen nur in .env bzw. Umgebungsvariablen und kommen erst hier ins Paket, nie ins Repo.
-// Achtung: Alles, was im Paket steht, kann jeder auslesen, der das Programm installiert.
+// Die Client-ID steht nur in .env bzw. der Umgebung und kommt erst hier ins Paket, nie ins Repo.
+// Sie ist nicht geheim: Alles im Paket kann jeder auslesen, der das Programm installiert. Deshalb nie Geheimnisse hier hinein.
 const packed = path.join(dir, 'app-config.json');
-writeJson(packed, { ...readJson(packed, {}), ...(clientId() && { twitchClientId: clientId() }), ...(devWebhook() && { devWebhook: devWebhook() }) });
-if (devWebhook()) console.warn('Hinweis: Der Discord-Webhook steckt im Paket und ist für jeden auslesbar, der es installiert.');
+writeJson(packed, { ...readJson(packed, {}), ...(clientId() && { twitchClientId: clientId() }) });
 fs.copyFileSync(process.execPath, path.join(dir, 'runtime', 'node.exe'));
 buildApp(dir);
 if (sign) sign.sign(path.join(dir, 'StreamRelay.exe'));

@@ -1,6 +1,6 @@
 // Liest Geheimnisse aus einer .env im Programmordner (nie im Repo, siehe .gitignore).
 // Schon gesetzte Umgebungsvariablen gewinnen. Tests mit eigener App-Konfiguration lesen keine .env,
-// damit sie nie an echte Webhooks senden.
+// damit sie nie echte Werte verwenden.
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from './paths.mjs';
