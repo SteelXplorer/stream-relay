@@ -114,7 +114,7 @@ Den Zugriff auf dein Twitch-Konto kannst du jederzeit in den [Twitch-Einstellung
 
 ## Für Entwickler
 
-`npm test` prüft Empfang, Umschalten und Wiederverbinden mit echten Streams, nur lokal. Es werden keine npm-Pakete verwendet. Wer eine eigene Variante verteilt, trägt in `app-config.json` bitte eine eigene Twitch-Client-ID ein.
+`npm test` prüft Empfang, Umschalten und Wiederverbinden mit echten Streams, nur lokal. Es werden keine npm-Pakete verwendet. Wer eine eigene Variante verteilt, kopiert `.env.example` nach `.env` und trägt dort eine eigene Twitch-Client-ID ein, optional auch einen Discord-Webhook. `.env` kommt nie ins Repo; `npm run release` schreibt die Werte ins Paket.
 
 `npm run release` baut das ZIP und, wenn [Inno Setup](https://jrsoftware.org/isinfo.php) unter `tools\InnoSetup` liegt, auch den Installer. Signiert wird, wenn `SIGN_THUMBPRINT` (Zertifikat im Windows-Speicher oder auf einem Token) oder `SIGN_PFX` und `SIGN_PASSWORD` gesetzt sind; `signtool.exe` aus dem Windows SDK wird selbst gefunden oder über `SIGN_TOOL` angegeben, der Zeitstempeldienst über `SIGN_TIMESTAMP`.
 

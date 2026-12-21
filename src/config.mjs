@@ -3,6 +3,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { DATA, ROOT } from './paths.mjs';
 import { t } from './i18n.mjs';
+import './env.mjs';
 
 const FILE = path.join(DATA, 'settings.json');
 const APP_FILE = process.env.STREAM_RELAY_APP_CONFIG || path.join(ROOT, 'app-config.json');
@@ -105,15 +106,16 @@ export function updateSettings(patch) {
 }
 export const newIngestKey = () => updateSettings({ ingestKey: makeKey() });
 
-// Die Client-ID ist öffentlich und gehört zur App, nicht zur Person. Sie steht fest in app-config.json und wird mit weitergegeben.
-export const clientId = () => readJson(APP_FILE, {}).twitchClientId || '';
+// Die Client-ID gehört zur App, nicht zur Person. Sie kommt aus TWITCH_CLIENT_ID (.env) und wird beim Bauen
+// des Pakets in dessen app-config.json geschrieben. Im Repo steht sie nicht.
+export const clientId = () => process.env.TWITCH_CLIENT_ID || readJson(APP_FILE, {}).twitchClientId || '';
 /** Wer dahintersteht, aus app-config.json. Ohne gültigen https-Link bleibt der Spenden-Knopf weg. */
 export function about() {
   const c = readJson(APP_FILE, {}), link = (u) => (typeof u === 'string' && /^https:\/\/[^\s"<>]+$/.test(u) ? u : '');
   return { author: typeof c.author === 'string' ? c.author : '', url: link(c.authorUrl), donate: link(c.donateUrl), share: !!devWebhook() };
 }
 /** Discord-Webhook des Entwicklers für den freiwillig geteilten Twitch-Namen. Leer: Es wird nie gefragt. */
-export function devWebhook() { const u = readJson(APP_FILE, {}).devWebhook; return typeof u === 'string' && /^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\/\d{5,25}\/[\w-]{20,100}$/.test(u) ? u : ''; }
+export function devWebhook() { const u = process.env.DISCORD_WEBHOOK_URL || readJson(APP_FILE, {}).devWebhook; return typeof u === 'string' && /^https:\/\/(discord\.com|discordapp\.com)\/api\/webhooks\/\d{5,25}\/[\w-]{20,100}$/.test(u) ? u : ''; }
 /** GitHub-Projekt, aus dem Updates kommen. Leer: keine Update-Suche. */
 export function repo() { const r = readJson(APP_FILE, {}).repo; return typeof r === 'string' && /^[\w-]{1,39}\/[\w-]{1,100}$/.test(r) ? r : ''; }
 

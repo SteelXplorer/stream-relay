@@ -6,3 +6,6 @@ node_modules/
 *.log
 /StreamRelay.exe
 /*.dll
+.env
+.env.*
+!.env.example

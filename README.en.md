@@ -112,7 +112,7 @@ You can withdraw access to your Twitch account at any time in the [Twitch settin
 
 ## For developers
 
-`npm test` checks receiving, switching and reconnecting with real streams, locally only. No npm packages are used. If you distribute your own variant, please put your own Twitch client ID in `app-config.json`. `npm run release` builds the ZIP and, with [Inno Setup](https://jrsoftware.org/isinfo.php) in `tools\InnoSetup`, the installer. It signs when `SIGN_THUMBPRINT` (certificate in the Windows store or on a token) or `SIGN_PFX` and `SIGN_PASSWORD` are set; `signtool.exe` from the Windows SDK is found automatically or given with `SIGN_TOOL`, the timestamp service with `SIGN_TIMESTAMP`.
+`npm test` checks receiving, switching and reconnecting with real streams, locally only. No npm packages are used. If you distribute your own variant, copy `.env.example` to `.env` and put your own Twitch client ID there, optionally a Discord webhook too. `.env` never goes into the repo; `npm run release` writes the values into the package. `npm run release` builds the ZIP and, with [Inno Setup](https://jrsoftware.org/isinfo.php) in `tools\InnoSetup`, the installer. It signs when `SIGN_THUMBPRINT` (certificate in the Windows store or on a token) or `SIGN_PFX` and `SIGN_PASSWORD` are set; `signtool.exe` from the Windows SDK is found automatically or given with `SIGN_TOOL`, the timestamp service with `SIGN_TIMESTAMP`.
 
 FFmpeg (GPL) and MediaMTX (MIT) are downloaded by each user directly from their makers and are not part of the package.
 
